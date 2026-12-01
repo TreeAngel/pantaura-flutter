@@ -8,12 +8,14 @@ class MapSearchBar extends StatefulWidget {
     super.key,
     required this.query,
     required this.onSearch,
+    this.onSubmit,
     required this.onClear,
     required this.onLocate,
   });
 
   final String query;
   final ValueChanged<String> onSearch;
+  final ValueChanged<String>? onSubmit;
   final VoidCallback onClear;
   final VoidCallback onLocate;
 
@@ -70,6 +72,7 @@ class _MapSearchBarState extends State<MapSearchBar> {
             child: TextField(
               controller: _controller,
               onChanged: widget.onSearch,
+              onSubmitted: widget.onSubmit,
               textInputAction: TextInputAction.search,
               style: AppTypography.bodyMd,
               decoration: InputDecoration(

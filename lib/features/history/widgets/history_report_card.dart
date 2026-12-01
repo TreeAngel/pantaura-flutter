@@ -5,6 +5,7 @@ import '../../../core/models/api_models.dart';
 import '../../../core/routing/app_routes.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/widgets/incident_status_chip.dart';
+import '../../../core/widgets/resolved_address_text.dart';
 
 /// Kartu riwayat laporan — saturu status, termasuk card rejected (jaga-jaga).
 class HistoryReportCard extends StatelessWidget {
@@ -86,13 +87,13 @@ class HistoryReportCard extends StatelessWidget {
     final isResolved = status == 'resolved';
     final incident = report.incident;
     final incidentTitle = incident?.title ?? '';
-    final incidentAddress = incident?.address ?? '';
     final title =
         incidentTitle.isNotEmpty ? incidentTitle : report.description;
-    final address = incidentAddress.isNotEmpty
-        ? incidentAddress
-        : 'Lat: ${report.latitude.toStringAsFixed(5)}, '
-            'Lng: ${report.longitude.toStringAsFixed(5)}';
+    final targetLat = incident?.latitude ?? report.latitude;
+    final targetLng = incident?.longitude ?? report.longitude;
+    final fallbackAddress =
+        'Lat: ${targetLat.toStringAsFixed(5)}, '
+        'Lng: ${targetLng.toStringAsFixed(5)}';
     final media = report.media.isEmpty ? null : report.media.first;
 
     return Container(
@@ -176,8 +177,11 @@ class HistoryReportCard extends StatelessWidget {
                             size: 16, color: AppColors.statusVerified),
                         const SizedBox(width: AppSpacing.space2xs),
                         Expanded(
-                          child: Text(
-                            address,
+                          child: ResolvedAddressText(
+                            address: incident?.address,
+                            latitude: targetLat,
+                            longitude: targetLng,
+                            fallbackText: fallbackAddress,
                             style: AppTypography.caption,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,

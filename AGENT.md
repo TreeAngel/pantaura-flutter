@@ -50,7 +50,8 @@ Panduan kerja, standar arsitektur, tech stack, dan instruksi khusus pengembangan
 * `flutter_svg: ^2.5.0` — Rendering aset ikon & ilustrasi SVG.
 
 ### **Device, Maps & Hardware**
-* `flutter_osm_plugin: ^4.1.0` — Visualisasi peta OpenStreetMap native untuk preview & peta interaktif.
+* `flutter_map: ^8.3.2` — Visualisasi peta OpenStreetMap & peta interaktif.
+* `latlong2: ^0.10.1` — Konversi koordinat & geometry untuk peta.
 * `geolocator: ^14.1.2` — Deteksi koordinat GPS pengguna untuk laporan darurat & geofencing.
 * `image_picker: ^1.2.4` — Pengambilan foto & video bukti laporan insiden / resolusi bencana.
 * `flutter_image_compress_lite: ^3.0.1` — Kompresi gambar sebelum upload laporan/resolusi.

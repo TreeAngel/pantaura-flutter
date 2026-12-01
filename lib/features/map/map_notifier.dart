@@ -107,6 +107,11 @@ class MapNotifier extends AsyncNotifier<MapData> {
 
   void clearSearch() => setSearch('');
 
+  /// Cari koordinat alamat yang diketik user (forward geocoding).
+  Future<LatLng?> searchLocation(String query) {
+    return ref.read(geocodingServiceProvider).searchCoordinates(query);
+  }
+
   void clearSelection() {
     final current = state.value;
     if (current == null) return;

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/models/api_models.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/widgets/incident_status_chip.dart';
+import '../../../core/widgets/resolved_address_text.dart';
 
 /// Kartu insiden bencana pada feed Beranda Warga.
 class HomeIncidentCard extends StatelessWidget {
@@ -47,10 +48,8 @@ class HomeIncidentCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final mappedStatus = _mapStatus(incident.status);
     final isResolved = mappedStatus == IncidentStatus.resolved;
-    final locationText = (incident.address != null &&
-            incident.address!.trim().isNotEmpty)
-        ? incident.address!
-        : '${incident.latitude.toStringAsFixed(4)}, ${incident.longitude.toStringAsFixed(4)}';
+    final fallbackLocation =
+        '${incident.latitude.toStringAsFixed(4)}, ${incident.longitude.toStringAsFixed(4)}';
 
     return Material(
       color: AppColors.surfaceCard,
@@ -141,8 +140,11 @@ class HomeIncidentCard extends StatelessWidget {
                   ),
                   const SizedBox(width: 6),
                   Expanded(
-                    child: Text(
-                      locationText,
+                    child: ResolvedAddressText(
+                      address: incident.address,
+                      latitude: incident.latitude,
+                      longitude: incident.longitude,
+                      fallbackText: fallbackLocation,
                       style: AppTypography.bodyMd.copyWith(
                         color: AppColors.textPrimary,
                         fontWeight: FontWeight.w500,

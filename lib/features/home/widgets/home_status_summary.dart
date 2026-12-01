@@ -15,9 +15,9 @@ class HomeStatusSummaryStrip extends StatelessWidget {
 
   String _formatUpdatedTime(DateTime time) {
     final diff = DateTime.now().difference(time);
-    if (diff.inSeconds < 60) return 'Baru saja diperbarui';
-    if (diff.inMinutes < 60) return 'Pembaruan ${diff.inMinutes} mnt lalu';
-    return 'Pembaruan ${diff.inHours} jam lalu';
+    if (diff.inSeconds < 60) return 'Baru saja diperbarui (terus scroll untuk menampilkan data baru)';
+    if (diff.inMinutes < 60) return 'Pembaruan ${diff.inMinutes} mnt lalu (terus scroll untuk menampilkan data baru)';
+    return 'Pembaruan ${diff.inHours} jam lalu (terus scroll untuk menampilkan data baru)';
   }
 
   @override
@@ -26,30 +26,36 @@ class HomeStatusSummaryStrip extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Status Bencana Wilayah Ini',
-                  style: AppTypography.headlineSm.copyWith(
-                    color: AppColors.textHeader,
-                    fontWeight: FontWeight.w700,
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Status Bencana Wilayah Ini',
+                    style: AppTypography.headlineSm.copyWith(
+                      color: AppColors.textHeader,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                ),
-                Text(
-                  _formatUpdatedTime(lastUpdated),
-                  style: AppTypography.caption,
-                ),
-              ],
+                  Text(
+                    _formatUpdatedTime(lastUpdated),
+                    style: AppTypography.caption,
+                  ),
+                ],
+              ),
             ),
-            Container(
-              width: 10,
-              height: 10,
-              decoration: const BoxDecoration(
-                color: AppColors.statusResolved,
-                shape: BoxShape.circle,
+            const SizedBox(width: AppSpacing.spaceXs),
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Container(
+                width: 10,
+                height: 10,
+                decoration: const BoxDecoration(
+                  color: AppColors.statusResolved,
+                  shape: BoxShape.circle,
+                ),
               ),
             ),
           ],

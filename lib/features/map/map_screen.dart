@@ -59,6 +59,29 @@ class _MapScreenState extends ConsumerState<MapScreen> {
     _controller.move(target, _controller.camera.zoom);
   }
 
+  Future<void> _onSearchSubmitted(String query) async {
+    final trimmed = query.trim();
+    if (trimmed.isEmpty) return;
+
+    final target =
+        await ref.read(mapProvider.notifier).searchLocation(trimmed);
+    if (!mounted) return;
+
+    if (target != null) {
+      _controller.move(target, 15.0);
+      return;
+    }
+
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text('Lokasi "$trimmed" tidak ditemukan'),
+        duration: const Duration(seconds: 3),
+      ),
+    );
+  }
+
   List<Marker> _buildMarkers(MapData data) {
     final markers = <Marker>[];
 
@@ -177,6 +200,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                     child: MapSearchBar(
                       query: data.searchQuery,
                       onSearch: ref.read(mapProvider.notifier).setSearch,
+                      onSubmit: _onSearchSubmitted,
                       onClear: ref.read(mapProvider.notifier).clearSearch,
                       onLocate: _locate,
                     ),

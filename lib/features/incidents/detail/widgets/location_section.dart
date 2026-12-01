@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/models/api_models.dart';
 import '../../../../core/theme/theme.dart';
+import '../../../../core/widgets/resolved_address_text.dart';
 
 // ═══════════════════════════════════════════════════════════════════════════
 //  4. LOCATION CARD + STATIC MAP
@@ -17,11 +18,9 @@ class LocationCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final address = incident.address?.trim();
-    final displayAddress = (address != null && address.isNotEmpty)
-        ? address
-        : 'Lat: ${incident.latitude.toStringAsFixed(5)}, '
-              'Lng: ${incident.longitude.toStringAsFixed(5)}';
+    final fallbackAddress =
+        'Lat: ${incident.latitude.toStringAsFixed(5)}, '
+        'Lng: ${incident.longitude.toStringAsFixed(5)}';
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.margin),
@@ -52,8 +51,11 @@ class LocationCard extends StatelessWidget {
                   ),
                   const SizedBox(width: AppSpacing.spaceXs),
                   Expanded(
-                    child: Text(
-                      displayAddress,
+                    child: ResolvedAddressText(
+                      address: incident.address,
+                      latitude: incident.latitude,
+                      longitude: incident.longitude,
+                      fallbackText: fallbackAddress,
                       style: AppTypography.bodyMd.copyWith(
                         color: AppColors.textPrimary,
                       ),

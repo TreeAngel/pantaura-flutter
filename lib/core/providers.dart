@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'network/api_client.dart';
 import 'services/auth_service.dart';
+import 'services/geocoding_service.dart';
 import 'services/incident_service.dart';
 import 'services/permission_service.dart';
 import 'services/report_service.dart';
@@ -41,4 +42,15 @@ final watchAreaServiceProvider = Provider<WatchAreaService>((ref) {
 
 final permissionServiceProvider = Provider<PermissionService>((ref) {
   return PermissionService();
+});
+
+final geocodingServiceProvider = Provider<GeocodingService>((ref) {
+  return GeocodingService();
+});
+
+final reverseGeocodeProvider =
+    FutureProvider.family<String?, ({double lat, double lng})>((ref, coords) {
+  return ref
+      .read(geocodingServiceProvider)
+      .getAddressFromCoordinates(coords.lat, coords.lng);
 });
