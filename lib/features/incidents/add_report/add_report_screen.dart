@@ -57,9 +57,13 @@ class _AddReportScreenState extends ConsumerState<AddReportScreen> {
   }
 
   Future<void> _capturePhoto() async {
-    final file = await ref
-        .read(permissionServiceProvider)
-        .pickImageWithPermission(ImageSource.camera, context: context);
+    final file = await ref.read(permissionServiceProvider).pickImageWithPermission(
+      ImageSource.camera,
+      context: context,
+      onError: (message) {
+        if (mounted) _showSnackBar(message, backgroundColor: AppColors.error);
+      },
+    );
     if (file == null || !mounted) return;
     ref.read(addReportProvider(widget.incidentId).notifier).addMedia([file]);
   }
@@ -78,9 +82,12 @@ class _AddReportScreenState extends ConsumerState<AddReportScreen> {
       return;
     }
 
-    final files = await ref
-        .read(permissionServiceProvider)
-        .pickMultiImagesWithPermission(context: context);
+    final files = await ref.read(permissionServiceProvider).pickMultiImagesWithPermission(
+      context: context,
+      onError: (message) {
+        if (mounted) _showSnackBar(message, backgroundColor: AppColors.error);
+      },
+    );
     if (files.isEmpty || !mounted) return;
     ref.read(addReportProvider(widget.incidentId).notifier).addMedia(files);
   }
@@ -104,6 +111,7 @@ class _AddReportScreenState extends ConsumerState<AddReportScreen> {
     if (!mounted) return;
 
     if (success) {
+      ref.read(addReportProvider(widget.incidentId).notifier).reset();
       _showSnackBar(
         'Laporan tambahan berhasil dikirim.',
         backgroundColor: AppColors.statusResolved,
@@ -128,6 +136,16 @@ class _AddReportScreenState extends ConsumerState<AddReportScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(addReportProvider(widget.incidentId), (_, next) {
+      final description = next.value?.description ?? '';
+      if (description != _descriptionController.text) {
+        _descriptionController.value = TextEditingValue(
+          text: description,
+          selection: TextSelection.collapsed(offset: description.length),
+        );
+      }
+    });
+
     final addReportAsync = ref.watch(addReportProvider(widget.incidentId));
 
     return Scaffold(

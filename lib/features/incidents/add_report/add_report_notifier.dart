@@ -163,10 +163,11 @@ class AddReportNotifier extends AsyncNotifier<AddReportData> {
     }
 
     final cleanDescription = current.description.trim();
-    if (cleanDescription.isEmpty) {
+    if (cleanDescription.length < kMinReportDescriptionLength) {
       state = AsyncData(
         current.copyWith(
-          errorMessage: 'Deskripsi perkembangan kondisi wajib diisi.',
+          errorMessage:
+              'Deskripsi minimal $kMinReportDescriptionLength karakter.',
         ),
       );
       return false;
@@ -211,9 +212,19 @@ class AddReportNotifier extends AsyncNotifier<AddReportData> {
       return false;
     }
   }
+
+  /// Kosongkan form (jenis, lokasi, foto, deskripsi, error) sebelum pop.
+  void reset() {
+    final current = state.value;
+    if (current == null) return;
+    state = AsyncData(AddReportData(incident: current.incident));
+  }
 }
 
+/// autoDispose: state per-insiden dibuang saat screen ditutup.
 final addReportProvider =
-    AsyncNotifierProvider.family<AddReportNotifier, AddReportData, String>(
-      AddReportNotifier.new,
-    );
+    AsyncNotifierProvider.family.autoDispose<
+      AddReportNotifier,
+      AddReportData,
+      String
+    >(AddReportNotifier.new);

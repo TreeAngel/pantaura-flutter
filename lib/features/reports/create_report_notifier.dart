@@ -74,20 +74,30 @@ class CreateReportNotifier extends AsyncNotifier<CreateReportData> {
     state = AsyncData(current.copyWith(address: address));
   }
 
-  Future<void> capturePhoto(BuildContext context) =>
-      _pickMedia(ImageSource.camera, context);
+  Future<void> capturePhoto(
+    BuildContext context,
+    ValueChanged<String> onError,
+  ) =>
+      _pickMedia(ImageSource.camera, context, onError);
 
-  Future<void> pickGallery(BuildContext context) =>
-      _pickMedia(ImageSource.gallery, context);
+  Future<void> pickGallery(
+    BuildContext context,
+    ValueChanged<String> onError,
+  ) =>
+      _pickMedia(ImageSource.gallery, context, onError);
 
-  Future<void> _pickMedia(ImageSource source, BuildContext context) async {
+  Future<void> _pickMedia(
+    ImageSource source,
+    BuildContext context,
+    ValueChanged<String> onError,
+  ) async {
     final current = state.value;
     if (current == null || current.mediaFiles.length >= kMaxReportMediaCount) {
       return;
     }
     final file = await ref
         .read(permissionServiceProvider)
-        .pickImageWithPermission(source, context: context);
+        .pickImageWithPermission(source, context: context, onError: onError);
     if (file == null || !context.mounted) return;
     final latest = state.value;
     if (latest == null || latest.mediaFiles.length >= kMaxReportMediaCount) {
@@ -127,15 +137,34 @@ class CreateReportNotifier extends AsyncNotifier<CreateReportData> {
   Future<bool> submit() async {
     final current = state.value;
     final pin = current?.pin;
-    if (current == null ||
-        pin == null ||
-        current.isSubmitting ||
-        current.description.trim().isEmpty ||
-        current.mediaFiles.isEmpty) {
+    if (current == null || current.isSubmitting) return false;
+
+    if (pin == null) {
+      state = AsyncData(
+        current.copyWith(errorMessage: 'Tentukan titik lokasi kejadian.'),
+      );
+      return false;
+    }
+    if (current.mediaFiles.isEmpty) {
+      state = AsyncData(
+        current.copyWith(errorMessage: 'Lampirkan minimal 1 foto bukti.'),
+      );
+      return false;
+    }
+    final cleanDescription = current.description.trim();
+    if (cleanDescription.length < kMinReportDescriptionLength) {
+      state = AsyncData(
+        current.copyWith(
+          errorMessage:
+              'Deskripsi minimal $kMinReportDescriptionLength karakter.',
+        ),
+      );
       return false;
     }
 
-    state = AsyncData(current.copyWith(isSubmitting: true));
+    state = AsyncData(
+      current.copyWith(isSubmitting: true, clearErrorMessage: true),
+    );
     try {
       final files = <MultipartFile>[];
       for (final file in current.mediaFiles) {
@@ -147,7 +176,7 @@ class CreateReportNotifier extends AsyncNotifier<CreateReportData> {
             disasterType: current.disasterType,
             latitude: pin.latitude,
             longitude: pin.longitude,
-            description: current.description.trim(),
+            description: cleanDescription,
             address: current.address.trim().isEmpty
                 ? null
                 : current.address.trim(),
@@ -158,13 +187,22 @@ class CreateReportNotifier extends AsyncNotifier<CreateReportData> {
       state = AsyncData(current.copyWith(isSubmitting: false));
       return true;
     } catch (_) {
-      state = AsyncData(current.copyWith(isSubmitting: false));
+      state = AsyncData(
+        current.copyWith(
+          isSubmitting: false,
+          errorMessage: 'Gagal mengirim laporan. Periksa koneksi internet Anda.',
+        ),
+      );
       return false;
     }
   }
+
+  /// Kembalikan form ke kondisi awal sebelum screen ditutup.
+  void reset() => state = AsyncData(CreateReportData.initial());
 }
 
+/// autoDispose: state form dibuang saat screen tidak lagi didengarkan.
 final createReportProvider =
-    AsyncNotifierProvider<CreateReportNotifier, CreateReportData>(
+    AsyncNotifierProvider.autoDispose<CreateReportNotifier, CreateReportData>(
       CreateReportNotifier.new,
     );

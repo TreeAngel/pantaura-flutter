@@ -13,6 +13,7 @@ class CreateReportData {
     this.description = '',
     this.isLocating = false,
     this.isSubmitting = false,
+    this.errorMessage,
   });
 
   factory CreateReportData.initial() => const CreateReportData();
@@ -24,6 +25,7 @@ class CreateReportData {
   final String description;
   final bool isLocating;
   final bool isSubmitting;
+  final String? errorMessage;
 
   CreateReportData copyWith({
     String? disasterType,
@@ -34,6 +36,8 @@ class CreateReportData {
     String? description,
     bool? isLocating,
     bool? isSubmitting,
+    String? errorMessage,
+    bool clearErrorMessage = false,
   }) {
     return CreateReportData(
       disasterType: disasterType ?? this.disasterType,
@@ -43,6 +47,8 @@ class CreateReportData {
       description: description ?? this.description,
       isLocating: isLocating ?? this.isLocating,
       isSubmitting: isSubmitting ?? this.isSubmitting,
+      errorMessage:
+          clearErrorMessage ? null : (errorMessage ?? this.errorMessage),
     );
   }
 }

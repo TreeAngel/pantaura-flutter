@@ -12,6 +12,9 @@ const int kMaxReportMediaCount = 5;
 /// Batas panjang deskripsi maksimal (karakter).
 const int kMaxReportDescriptionLength = 500;
 
+/// Panjang minimal deskripsi yang dianggap valid untuk dikirim.
+const int kMinReportDescriptionLength = 10;
+
 /// Daftar teks cepat berdasarkan jenis bencana (`flood`, `earthquake`, `landslide`, `fire`).
 const Map<String, List<String>> quickTextsByDisaster = {
   'flood': [

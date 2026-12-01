@@ -82,7 +82,7 @@ class HomeStatusSummaryStrip extends StatelessWidget {
             Expanded(
               child: _SummaryStatCard(
                 label: 'Pulih',
-                sublabel: 'Telah Surut',
+                sublabel: 'Telah Tuntas',
                 count: counts.resolved,
                 icon: Icons.check_circle_rounded,
                 color: AppColors.statusResolved,

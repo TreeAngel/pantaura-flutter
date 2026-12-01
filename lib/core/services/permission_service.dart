@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import 'package:flutter_image_compress_lite/flutter_image_compress_lite.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -115,29 +118,37 @@ class PermissionService {
   ///
   /// [context] dipakai untuk snackbar/dialog penjelasan; bila null, penolakan
   /// izin hanya mengembalikan `null` tanpa UI. `isLimited` dianggap diizinkan.
+  /// Ukuran maksimal file gambar setelah kompresi: 20 MB.
+  static const int maxImageBytes = 20 * 1024 * 1024;
+
   Future<XFile?> pickImageWithPermission(
     ImageSource source, {
     BuildContext? context,
     int imageQuality = 85,
+    ValueChanged<String>? onError,
   }) async {
     final allowed = await _ensureMediaPermission(source, context: context);
     if (!allowed) return null;
 
     try {
-      return await ImagePicker().pickImage(
+      final file = await ImagePicker().pickImage(
         source: source,
         imageQuality: imageQuality,
       );
+      if (file == null) return null;
+      return await _compressAndValidate(file, onError: onError);
     } catch (_) {
       // Picker dibatalkan pengguna atau kamera tidak tersedia.
       return null;
     }
   }
 
-  /// Mengambil beberapa gambar dari galeri setelah izin galeri diperiksa.
+  /// Mengambil beberapa gambar dari galeri, mengompresi, dan membuang
+  /// gambar yang masih melebihi 20 MB setelah kompresi.
   Future<List<XFile>> pickMultiImagesWithPermission({
     BuildContext? context,
     int imageQuality = 85,
+    ValueChanged<String>? onError,
   }) async {
     final allowed = await _ensureMediaPermission(
       ImageSource.gallery,
@@ -146,10 +157,73 @@ class PermissionService {
     if (!allowed) return const <XFile>[];
 
     try {
-      return await ImagePicker().pickMultiImage(imageQuality: imageQuality);
+      final files = await ImagePicker().pickMultiImage(imageQuality: imageQuality);
+      final result = <XFile>[];
+      for (final file in files) {
+        final compressed = await _compressAndValidate(file, onError: onError);
+        if (compressed != null) result.add(compressed);
+      }
+      return result;
     } catch (_) {
       return const <XFile>[];
     }
+  }
+
+  /// Kompres file foto, lalu pastikan ukurannya ≤ 20 MB.
+  ///
+  /// Mengembalikan `null` dan menampilkan snackbar berisi nama file bila
+  /// hasil kompresi masih terlalu besar, sehingga file itu tidak ikut dikirim.
+  Future<XFile?> _compressAndValidate(
+    XFile file, {
+    ValueChanged<String>? onError,
+  }) async {
+    final originalSize = File(file.path).lengthSync();
+    final separator = Platform.pathSeparator;
+    final lastSeparator = file.path.lastIndexOf(separator);
+    final directory = lastSeparator >= 0
+        ? file.path.substring(0, lastSeparator)
+        : '.';
+    final baseName = lastSeparator >= 0
+        ? file.path.substring(lastSeparator + 1)
+        : file.path;
+    final safeName = baseName.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
+    final targetPath = '$directory${separator}compressed_'
+        '${DateTime.now().microsecondsSinceEpoch}_$safeName';
+
+    XFile result = file;
+    try {
+      final compressed = await FlutterImageCompress.compressAndGetFile(
+        file.path,
+        targetPath,
+        minWidth: 1280,
+        minHeight: 720,
+        quality: 80,
+        format: CompressFormat.jpeg,
+      );
+      result = XFile(
+        compressed.path,
+        name: file.name,
+        mimeType: 'image/jpeg',
+      );
+    } catch (_) {
+      // Kompresi gagal: pakai file asli bila ukurannya masih aman.
+      if (originalSize > maxImageBytes) result = file;
+    }
+
+    final resultFile = File(result.path);
+    final finalSize = resultFile.existsSync()
+        ? resultFile.lengthSync()
+        : originalSize;
+
+    if (finalSize > maxImageBytes) {
+      onError?.call(
+        'Foto ${file.name} terlalu besar '
+        '(${(finalSize / 1024 / 1024).toStringAsFixed(1)} MB). '
+        'Maksimal 20 MB.',
+      );
+      return null;
+    }
+    return result;
   }
 
   /// Memeriksa izin media dan menampilkan pesan penolakan bila perlu.

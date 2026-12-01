@@ -42,21 +42,30 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
     super.dispose();
   }
 
+  void _showImageError(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), backgroundColor: AppColors.error),
+    );
+  }
+
   Future<void> _submit() async {
     final notifier = ref.read(createReportProvider.notifier);
     final success = await notifier.submit();
     if (!mounted) return;
     if (success) {
+      notifier.reset();
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Laporan bencana berhasil dikirim.')),
       );
       context.pop();
       return;
     }
+    final errorMsg = ref.read(createReportProvider).value?.errorMessage;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
+      SnackBar(
         content: Text(
-          'Lengkapi titik lokasi, foto, dan deskripsi sebelum mengirim laporan.',
+          errorMsg ?? 'Gagal mengirim laporan. Periksa data dan koneksi Anda.',
         ),
         backgroundColor: AppColors.error,
       ),
@@ -119,8 +128,10 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
                     const SizedBox(height: AppSpacing.spaceLg),
                     ReportEvidenceSection(
                       mediaFiles: data.mediaFiles,
-                      onCapturePhoto: () => notifier.capturePhoto(context),
-                      onPickGallery: () => notifier.pickGallery(context),
+                      onCapturePhoto: () =>
+                          notifier.capturePhoto(context, _showImageError),
+                      onPickGallery: () =>
+                          notifier.pickGallery(context, _showImageError),
                       onRemovePhoto: notifier.removeMedia,
                     ),
                     const SizedBox(height: AppSpacing.spaceLg),

@@ -197,10 +197,11 @@ class RecoveredNotifier extends AsyncNotifier<RecoveredData> {
     }
 
     final cleanDescription = current.description.trim();
-    if (cleanDescription.isEmpty) {
+    if (cleanDescription.length < kMinReportDescriptionLength) {
       state = AsyncData(
         current.copyWith(
-          errorMessage: 'Deskripsi kondisi lapangan saat ini wajib diisi.',
+          errorMessage:
+              'Deskripsi minimal $kMinReportDescriptionLength karakter.',
         ),
       );
       return false;
@@ -242,9 +243,19 @@ class RecoveredNotifier extends AsyncNotifier<RecoveredData> {
       return false;
     }
   }
+
+  /// Kosongkan form (lokasi, foto, deskripsi, pernyataan) sebelum pop.
+  void reset() {
+    final current = state.value;
+    if (current == null) return;
+    state = AsyncData(RecoveredData(incident: current.incident));
+  }
 }
 
+/// autoDispose: state per-insiden dibuang saat screen ditutup.
 final recoveredProvider =
-    AsyncNotifierProvider.family<RecoveredNotifier, RecoveredData, String>(
-      RecoveredNotifier.new,
-    );
+    AsyncNotifierProvider.family.autoDispose<
+      RecoveredNotifier,
+      RecoveredData,
+      String
+    >(RecoveredNotifier.new);

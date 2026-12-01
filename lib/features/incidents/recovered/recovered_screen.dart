@@ -99,9 +99,13 @@ class _RecoveredScreenState extends ConsumerState<RecoveredScreen> {
   }
 
   Future<void> _capturePhoto() async {
-    final file = await ref
-        .read(permissionServiceProvider)
-        .pickImageWithPermission(ImageSource.camera, context: context);
+    final file = await ref.read(permissionServiceProvider).pickImageWithPermission(
+      ImageSource.camera,
+      context: context,
+      onError: (message) {
+        if (mounted) _showSnackBar(message, backgroundColor: AppColors.error);
+      },
+    );
     if (file == null || !mounted) return;
     ref.read(recoveredProvider(widget.incidentId).notifier).addMedia([file]);
   }
@@ -119,9 +123,12 @@ class _RecoveredScreenState extends ConsumerState<RecoveredScreen> {
       return;
     }
 
-    final files = await ref
-        .read(permissionServiceProvider)
-        .pickMultiImagesWithPermission(context: context);
+    final files = await ref.read(permissionServiceProvider).pickMultiImagesWithPermission(
+      context: context,
+      onError: (message) {
+        if (mounted) _showSnackBar(message, backgroundColor: AppColors.error);
+      },
+    );
     if (files.isEmpty || !mounted) return;
     ref.read(recoveredProvider(widget.incidentId).notifier).addMedia(files);
   }
@@ -145,6 +152,7 @@ class _RecoveredScreenState extends ConsumerState<RecoveredScreen> {
     if (!mounted) return;
 
     if (success) {
+      ref.read(recoveredProvider(widget.incidentId).notifier).reset();
       _showSnackBar(
         'Pengajuan status pulih berhasil dikirim.',
         backgroundColor: AppColors.statusResolved,
@@ -169,6 +177,16 @@ class _RecoveredScreenState extends ConsumerState<RecoveredScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(recoveredProvider(widget.incidentId), (_, next) {
+      final description = next.value?.description ?? '';
+      if (description != _descriptionController.text) {
+        _descriptionController.value = TextEditingValue(
+          text: description,
+          selection: TextSelection.collapsed(offset: description.length),
+        );
+      }
+    });
+
     final recoveredAsync = ref.watch(recoveredProvider(widget.incidentId));
 
     return Scaffold(
