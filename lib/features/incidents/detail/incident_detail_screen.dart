@@ -47,6 +47,73 @@ class _IncidentDetailScreenState extends ConsumerState<IncidentDetailScreen> {
   
   Future<void> _showEmergency112Dialog() => showEmergency112Dialog(context);
 
+  Future<void> _confirmIncident() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          shape: const RoundedRectangleBorder(
+            borderRadius: AppRadius.roundedLg,
+          ),
+          title: Row(
+            children: [
+              const Icon(Icons.verified_user_rounded, color: AppColors.primary),
+              const SizedBox(width: AppSpacing.spaceXs),
+              Expanded(
+                child: Text(
+                  'Konfirmasi Insiden',
+                  style: AppTypography.headlineSm.copyWith(
+                    color: AppColors.textHeader,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          content: Text(
+            'Apakah Anda yakin ingin mengirim konfirmasi bahwa kejadian insiden ini benar terjadi di lokasi?',
+            style: AppTypography.bodyMd,
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Batal'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: AppColors.onPrimary,
+              ),
+              child: const Text('Ya, Konfirmasi'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    final success = await ref
+        .read(incidentDetailProvider(widget.incidentId).notifier)
+        .toggleConfirm(widget.incidentId);
+    if (!mounted) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          success
+              ? 'Konfirmasi insiden berhasil dikirim.'
+              : 'Gagal mengirim konfirmasi insiden. Silakan coba lagi.',
+        ),
+        backgroundColor:
+            success ? AppColors.statusResolved : AppColors.error,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final detailAsync = ref.watch(incidentDetailProvider(widget.incidentId));
@@ -74,9 +141,7 @@ class _IncidentDetailScreenState extends ConsumerState<IncidentDetailScreen> {
           onShowMoreMedia: () => ref
               .read(incidentDetailProvider(widget.incidentId).notifier)
               .showMoreMedia(),
-          onToggleConfirm: () => ref
-              .read(incidentDetailProvider(widget.incidentId).notifier)
-              .toggleConfirm(widget.incidentId),
+          onToggleConfirm: _confirmIncident,
           onOpenMap: () => _openMap(data.incident),
           onAddReport: () => context.push(
             AppRoutes.incidentAddReport(data.incident.id),
@@ -256,6 +321,13 @@ class _DetailBody extends StatelessWidget {
                     safeZone: data.nearestSafeZone,
                     distanceKm: data.nearestSafeZoneDistanceKm,
                   ),
+                  if (isAuthenticated) ...[
+                    const SizedBox(height: AppSpacing.spaceMd),
+                    _IncidentConfirmSection(
+                      isLoading: data.isConfirmLoading,
+                      onConfirm: onToggleConfirm,
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -268,6 +340,51 @@ class _DetailBody extends StatelessWidget {
             onReportRecovered: onReportRecovered,
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _IncidentConfirmSection extends StatelessWidget {
+  const _IncidentConfirmSection({
+    required this.isLoading,
+    required this.onConfirm,
+  });
+
+  final bool isLoading;
+  final VoidCallback onConfirm;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.margin),
+      child: SizedBox(
+        width: double.infinity,
+        height: AppSpacing.ctaButtonHeight,
+        child: FilledButton.tonalIcon(
+          onPressed: isLoading ? null : onConfirm,
+          style: FilledButton.styleFrom(
+            backgroundColor: AppColors.surfaceTintIce,
+            foregroundColor: AppColors.primary,
+            shape: const RoundedRectangleBorder(
+              borderRadius: AppRadius.roundedMd,
+            ),
+          ),
+          icon: isLoading
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: AppColors.primary,
+                  ),
+                )
+              : const Icon(Icons.thumb_up_alt_outlined),
+          label: Text(
+            isLoading ? 'Mengirim Konfirmasi...' : 'Konfirmasi Insiden',
+            style: AppTypography.labelLg.copyWith(color: AppColors.primary),
+          ),
+        ),
       ),
     );
   }

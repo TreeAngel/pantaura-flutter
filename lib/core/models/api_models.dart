@@ -89,6 +89,7 @@ class IncidentSummaryModel {
   final String status;
   final String statusLabel;
   final int reportsCount;
+  final int confirmationsCount;
   final DateTime? verifiedAt;
   final DateTime? resolvedAt;
   final DateTime? createdAt;
@@ -105,6 +106,7 @@ class IncidentSummaryModel {
     required this.status,
     required this.statusLabel,
     this.reportsCount = 0,
+    this.confirmationsCount = 0,
     this.verifiedAt,
     this.resolvedAt,
     this.createdAt,
@@ -123,6 +125,7 @@ class IncidentSummaryModel {
       status: json['status'] as String? ?? 'unverified',
       statusLabel: json['status_label'] as String? ?? '',
       reportsCount: json['reports_count'] as int? ?? 0,
+      confirmationsCount: json['confirmations_count'] as int? ?? 0,
       verifiedAt: json['verified_at'] != null ? DateTime.tryParse(json['verified_at'].toString()) : null,
       resolvedAt: json['resolved_at'] != null ? DateTime.tryParse(json['resolved_at'].toString()) : null,
       createdAt: json['created_at'] != null ? DateTime.tryParse(json['created_at'].toString()) : null,
@@ -266,6 +269,7 @@ class IncidentDetailModel extends IncidentSummaryModel {
     required super.status,
     required super.statusLabel,
     super.reportsCount,
+    super.confirmationsCount,
     super.verifiedAt,
     super.resolvedAt,
     super.createdAt,
@@ -288,6 +292,7 @@ class IncidentDetailModel extends IncidentSummaryModel {
       status: base.status,
       statusLabel: base.statusLabel,
       reportsCount: base.reportsCount,
+      confirmationsCount: base.confirmationsCount,
       verifiedAt: base.verifiedAt,
       resolvedAt: base.resolvedAt,
       createdAt: base.createdAt,

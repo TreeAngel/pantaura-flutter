@@ -492,7 +492,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
 
         // Build Version
         Text(
-          'v1.0.0 • Pantaura',
+          'v0.1.0 • Pantaura',
           style: AppTypography.caption.copyWith(
             color: const Color(0xFFD2ECF9).withValues(alpha: 0.5),
             letterSpacing: 0.5,

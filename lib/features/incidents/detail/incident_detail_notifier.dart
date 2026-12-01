@@ -133,17 +133,19 @@ class IncidentDetailNotifier extends AsyncNotifier<IncidentDetailData> {
   }
 
   /// Konfirmasi kerumunan, lalu muat ulang data terbaru.
-  Future<void> toggleConfirm(String incidentId) async {
+  Future<bool> toggleConfirm(String incidentId) async {
     final current = state.value;
-    if (current == null || current.isConfirmLoading) return;
+    if (current == null || current.isConfirmLoading) return false;
 
     state = AsyncData(current.copyWith(isConfirmLoading: true));
     try {
       await ref.read(incidentServiceProvider).toggleConfirm(incidentId);
       final refreshed = await _load(incidentId);
       state = AsyncData(refreshed.copyWith(isConfirmLoading: false));
+      return true;
     } catch (_) {
       state = AsyncData(current.copyWith(isConfirmLoading: false));
+      return false;
     }
   }
 }

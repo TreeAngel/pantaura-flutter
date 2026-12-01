@@ -108,25 +108,25 @@ class HistoryReportCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: incident == null
-                      ? AppColors.surfaceContainerHigh
-                      : AppColors.surfaceTintIce,
-                  borderRadius: AppRadius.roundedStandard,
-                ),
-                child: Text(
-                  incident == null ? 'Laporan Tambahan' : 'Laporan Utama',
-                  style: AppTypography.labelSm.copyWith(
-                    color: incident == null
-                        ? AppColors.textHeader
-                        : AppColors.primaryContainer,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-              const Spacer(),
+              // Container(
+              //   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              //   decoration: BoxDecoration(
+              //     color: incident == null
+              //         ? AppColors.surfaceContainerHigh
+              //         : AppColors.surfaceTintIce,
+              //     borderRadius: AppRadius.roundedStandard,
+              //   ),
+              //   child: Text(
+              //     incident == null ? 'Laporan Tambahan' : 'Laporan Utama',
+              //     style: AppTypography.labelSm.copyWith(
+              //       color: incident == null
+              //           ? AppColors.textHeader
+              //           : AppColors.primaryContainer,
+              //       fontWeight: FontWeight.w700,
+              //     ),
+              //   ),
+              // ),
+              // const Spacer(),
               IncidentStatusChip(status: _statusOf(report.moderationStatus)),
             ],
           ),
@@ -215,32 +215,32 @@ class HistoryReportCard extends StatelessWidget {
               ),
             ],
           ),
-          if (incident != null) ...[
-            const SizedBox(height: AppSpacing.spaceSm),
-            Container(
-              padding: const EdgeInsets.all(AppSpacing.spaceXs + 4),
-              decoration: BoxDecoration(
-                color: AppColors.surfaceTintIce,
-                borderRadius: AppRadius.roundedMd,
-              ),
-              child: Row(
-                children: [
-                  const Icon(Icons.hub_rounded,
-                      size: 18, color: AppColors.primaryContainer),
-                  const SizedBox(width: AppSpacing.space2xs),
-                  Expanded(
-                    child: Text(
-                      'Laporan Utama • Tergabung ${incident.reportsCount} laporan warga',
-                      style: AppTypography.caption.copyWith(
-                        color: AppColors.primaryContainer,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
+          // if (incident != null) ...[
+          //   const SizedBox(height: AppSpacing.spaceSm),
+          //   Container(
+          //     padding: const EdgeInsets.all(AppSpacing.spaceXs + 4),
+          //     decoration: BoxDecoration(
+          //       color: AppColors.surfaceTintIce,
+          //       borderRadius: AppRadius.roundedMd,
+          //     ),
+          //     child: Row(
+          //       children: [
+          //         const Icon(Icons.hub_rounded,
+          //             size: 18, color: AppColors.primaryContainer),
+          //         const SizedBox(width: AppSpacing.space2xs),
+          //         Expanded(
+          //           child: Text(
+          //             'Laporan Utama • Tergabung ${incident.reportsCount} laporan warga',
+          //             style: AppTypography.caption.copyWith(
+          //               color: AppColors.primaryContainer,
+          //               fontWeight: FontWeight.w600,
+          //             ),
+          //           ),
+          //         ),
+          //       ],
+          //     ),
+          //   ),
+          // ],
           if (isPending) ...[
             const SizedBox(height: AppSpacing.spaceSm),
             _InfoBox(

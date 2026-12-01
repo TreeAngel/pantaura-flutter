@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
+
 import '../../../core/models/api_models.dart';
 import '../../../core/theme/theme.dart';
+import '../../../core/widgets/incident_confirmations_count.dart';
 import '../../../core/widgets/incident_status_chip.dart';
 import '../../../core/widgets/resolved_address_text.dart';
 
@@ -113,6 +115,7 @@ class HomeIncidentCard extends StatelessWidget {
                         ? incident.statusLabel.toUpperCase()
                         : null,
                   ),
+                  ConfirmationsCount(confirmationsCount: incident.confirmationsCount),
                 ],
               ),
               const SizedBox(height: AppSpacing.spaceSm),
@@ -257,10 +260,7 @@ class HomeIncidentCard extends StatelessWidget {
 
 /// Kartu penenang ramah lansia yang menampilkan info Posko Siaga / Safe Zone.
 class SafeZoneReassuranceCard extends StatelessWidget {
-  const SafeZoneReassuranceCard({
-    super.key,
-    required this.safeZones,
-  });
+  const SafeZoneReassuranceCard({super.key, required this.safeZones});
 
   final List<SafeZoneModel> safeZones;
 
@@ -307,10 +307,7 @@ class SafeZoneReassuranceCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 2),
-                Text(
-                  subtitle,
-                  style: AppTypography.caption,
-                ),
+                Text(subtitle, style: AppTypography.caption),
               ],
             ),
           ),

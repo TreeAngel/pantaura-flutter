@@ -14,6 +14,7 @@ class MapData {
     this.safeZones = const [],
     this.selectedIncidentId,
     this.selectedDetail,
+    this.selectedSafeZone,
     this.isDetailLoading = false,
     this.userPosition,
     this.activeStatusFilter,
@@ -26,6 +27,7 @@ class MapData {
   final List<SafeZoneModel> safeZones;
   final String? selectedIncidentId;
   final IncidentDetailModel? selectedDetail;
+  final SafeZoneModel? selectedSafeZone;
   final bool isDetailLoading;
   final Position? userPosition;
   final String? activeStatusFilter;
@@ -85,6 +87,8 @@ class MapData {
     bool clearSelection = false,
     IncidentDetailModel? selectedDetail,
     bool clearSelectedDetail = false,
+    SafeZoneModel? selectedSafeZone,
+    bool clearSelectedSafeZone = false,
     bool? isDetailLoading,
     Position? userPosition,
     bool clearUserPosition = false,
@@ -100,6 +104,9 @@ class MapData {
       selectedDetail: clearSelectedDetail
           ? null
           : (selectedDetail ?? this.selectedDetail),
+      selectedSafeZone: clearSelectedSafeZone
+          ? null
+          : (selectedSafeZone ?? this.selectedSafeZone),
       isDetailLoading: isDetailLoading ?? this.isDetailLoading,
       userPosition:
           clearUserPosition ? null : (userPosition ?? this.userPosition),

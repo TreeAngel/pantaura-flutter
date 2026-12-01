@@ -32,6 +32,7 @@ class MapNotifier extends AsyncNotifier<MapData> {
       current.copyWith(
         selectedIncidentId: incidentId,
         clearSelectedDetail: true,
+        clearSelectedSafeZone: true,
         isDetailLoading: true,
       ),
     );
@@ -112,6 +113,19 @@ class MapNotifier extends AsyncNotifier<MapData> {
     return ref.read(geocodingServiceProvider).searchCoordinates(query);
   }
 
+  void selectSafeZone(SafeZoneModel zone) {
+    final current = state.value;
+    if (current == null) return;
+    state = AsyncData(
+      current.copyWith(
+        selectedSafeZone: zone,
+        clearSelection: true,
+        clearSelectedDetail: true,
+        isDetailLoading: false,
+      ),
+    );
+  }
+
   void clearSelection() {
     final current = state.value;
     if (current == null) return;
@@ -119,6 +133,7 @@ class MapNotifier extends AsyncNotifier<MapData> {
       current.copyWith(
         clearSelection: true,
         clearSelectedDetail: true,
+        clearSelectedSafeZone: true,
         isDetailLoading: false,
       ),
     );

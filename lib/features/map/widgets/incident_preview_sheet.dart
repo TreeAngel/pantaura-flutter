@@ -325,17 +325,17 @@ class _SheetContent extends StatelessWidget {
                     fit: StackFit.expand,
                     children: [
                       if (media == null)
-                        Image.asset(
-                          'assets/images/data-not-found.png',
-                          fit: BoxFit.cover,
+                        _DisasterIconBox(
+                          disasterType: incident.disasterType,
+                          status: incident.status,
                         )
                       else
                         Image.network(
                           media.url,
                           fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => Image.asset(
-                            'assets/images/data-not-found.png',
-                            fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => _DisasterIconBox(
+                            disasterType: incident.disasterType,
+                            status: incident.status,
                           ),
                         ),
                       Positioned(
@@ -384,6 +384,30 @@ class _SheetContent extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _DisasterIconBox extends StatelessWidget {
+  const _DisasterIconBox({
+    required this.disasterType,
+    required this.status,
+  });
+
+  final String disasterType;
+  final String status;
+
+  @override
+  Widget build(BuildContext context) {
+    final pinColor = statusPinColor(status);
+    return Container(
+      color: pinColor.withValues(alpha: 0.12),
+      alignment: Alignment.center,
+      child: Icon(
+        disasterIcon(disasterType),
+        size: 40,
+        color: pinColor,
+      ),
     );
   }
 }

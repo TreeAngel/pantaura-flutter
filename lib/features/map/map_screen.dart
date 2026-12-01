@@ -14,6 +14,7 @@ import 'widgets/map_filter_chips.dart';
 import 'widgets/map_header.dart';
 import 'widgets/map_search_bar.dart';
 import 'widgets/safe_zone_pin.dart';
+import 'widgets/safe_zone_preview_sheet.dart';
 import 'widgets/user_location_pin.dart';
 
 /// Peta bencana interaktif: tap pin → reload detail → bottom sheet.
@@ -34,13 +35,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
   }
 
   void _onSafeZoneTap(SafeZoneModel zone) {
-    final address = zone.address?.trim() ?? '';
-    final message = address.isEmpty ? zone.name : '${zone.name} • $address';
-    final messenger = ScaffoldMessenger.of(context);
-    messenger.hideCurrentSnackBar();
-    messenger.showSnackBar(
-      SnackBar(content: Text(message), duration: const Duration(seconds: 3)),
-    );
+    ref.read(mapProvider.notifier).selectSafeZone(zone);
   }
 
   void _zoomBy(double delta) {
@@ -146,6 +141,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
     final mapAsync = ref.watch(mapProvider);
     final data = mapAsync.value ?? const MapData();
     final selectedDetail = data.selectedDetail;
+    final selectedSafeZone = data.selectedSafeZone;
 
     return Scaffold(
       backgroundColor: AppColors.surfaceCanvas,
@@ -238,6 +234,17 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                 child: IncidentPreviewSheet(
                   detail: selectedDetail,
                   isLoading: data.isDetailLoading,
+                  userPosition: data.userPosition,
+                  onClose: ref.read(mapProvider.notifier).clearSelection,
+                ),
+              )
+            else if (selectedSafeZone != null)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: SafeZonePreviewSheet(
+                  safeZone: selectedSafeZone,
                   userPosition: data.userPosition,
                   onClose: ref.read(mapProvider.notifier).clearSelection,
                 ),

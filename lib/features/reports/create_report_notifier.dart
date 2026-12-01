@@ -167,7 +167,7 @@ class CreateReportNotifier extends AsyncNotifier<CreateReportData> {
       for (final file in current.mediaFiles) {
         files.add(await MultipartFile.fromFile(file.path));
       }
-      await ref
+      final createdReport = await ref
           .read(reportServiceProvider)
           .createReport(
             disasterType: current.disasterType,
@@ -179,6 +179,18 @@ class CreateReportNotifier extends AsyncNotifier<CreateReportData> {
                 : current.address.trim(),
             mediaFiles: files,
           );
+      final targetIncidentId = createdReport.incidentId.isNotEmpty
+          ? createdReport.incidentId
+          : (createdReport.incident?.id ?? '');
+      if (targetIncidentId.isNotEmpty) {
+        try {
+          await ref
+              .read(incidentServiceProvider)
+              .toggleConfirm(targetIncidentId);
+        } catch (_) {
+          // Jangan gagalkan alur pembuatan laporan jika konfirmasi otomatis gagal.
+        }
+      }
       ref.invalidate(homeNotifierProvider);
       ref.invalidate(mapProvider);
       state = AsyncData(current.copyWith(isSubmitting: false));

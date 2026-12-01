@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/models/api_models.dart';
 import '../../../../core/theme/theme.dart';
 import '../../../../core/widgets/incident_status_chip.dart';
+import '../../../../core/widgets/incident_confirmations_count.dart';
 
 // ═══════════════════════════════════════════════════════════════════════════
 //  3. SUMMARY (CHIP + TITLE)
@@ -124,6 +125,7 @@ class _SummaryStatsRow extends StatelessWidget {
       spacing: AppSpacing.spaceXs,
       runSpacing: AppSpacing.spaceXs,
       children: [
+        ConfirmationsCount(confirmationsCount: incident.confirmationsCount),
         _StatChip(
           icon: Icons.article_outlined,
           label: '${incident.reportsCount} Laporan',
