@@ -1,6 +1,7 @@
 import 'dart:async';
 
-import 'package:flutter_osm_plugin/flutter_osm_plugin.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/theme.dart';
@@ -18,10 +19,10 @@ class LocationPickerSection extends StatefulWidget {
     required this.onAddressChanged,
   });
 
-  final GeoPoint? pin;
+  final LatLng? pin;
   final String address;
   final bool isLocating;
-  final ValueChanged<GeoPoint?> onPinMoved;
+  final ValueChanged<LatLng?> onPinMoved;
   final Future<void> Function() onRefreshGps;
   final ValueChanged<String> onAddressChanged;
 
@@ -30,27 +31,19 @@ class LocationPickerSection extends StatefulWidget {
 }
 
 class _LocationPickerSectionState extends State<LocationPickerSection> {
+  static const LatLng _fallbackCenter = LatLng(-6.19099, 106.84264);
   static const double _moveThreshold = 0.0002;
   static const Duration _moveDebounce = Duration(milliseconds: 300);
-  static const MarkerIcon _pinIcon = MarkerIcon(iconWidget: _ReportPin());
 
-  late final MapController _controller;
+  final MapController _controller = MapController();
   late final TextEditingController _addressController;
   Timer? _moveTimer;
-  bool _mapReady = false;
   bool _showManualAddress = false;
-  int _zoomLevel = 15;
-
-  /// Marker native dibuat sekali, lalu hanya direposisi — tidak remove/add.
-  GeoPoint? _placedMarker;
-  GeoPoint? _lastReportedPoint;
-  GeoPoint? _markerTarget;
-  bool _isMovingMarker = false;
+  LatLng? _lastReportedPoint;
 
   @override
   void initState() {
     super.initState();
-    _controller = MapController.withUserPosition();
     _addressController = TextEditingController(text: widget.address);
     _lastReportedPoint = widget.pin;
   }
@@ -64,133 +57,55 @@ class _LocationPickerSectionState extends State<LocationPickerSection> {
     }
     final pin = widget.pin;
     if (pin == null) {
-      if (_placedMarker != null) {
-        _moveTimer?.cancel();
-        _lastReportedPoint = null;
-        _markerTarget = null;
-        _removePlacedMarker();
-      }
+      _moveTimer?.cancel();
+      _lastReportedPoint = null;
       return;
     }
     if (pin == oldWidget.pin || pin == _lastReportedPoint) return;
-    // Perubahan dari GPS/long-press: reposisi marker tanpa menambah marker baru.
     _moveTimer?.cancel();
     _lastReportedPoint = pin;
-    _markerTarget = pin;
-    _flushMarkerMove();
+    _controller.move(pin, _controller.camera.zoom);
   }
 
   @override
   void dispose() {
     _moveTimer?.cancel();
+    _controller.dispose();
     _addressController.dispose();
     super.dispose();
   }
 
-  static bool _beyondThreshold(GeoPoint a, GeoPoint b) =>
+  static bool _beyondThreshold(LatLng a, LatLng b) =>
       (a.latitude - b.latitude).abs() > _moveThreshold ||
       (a.longitude - b.longitude).abs() > _moveThreshold;
 
-  void _handleMapMoved(Region region) {
-    final center = region.center;
+  void _handleMapMoved(LatLng center) {
     _moveTimer?.cancel();
     _moveTimer = Timer(_moveDebounce, () {
       final anchor = _lastReportedPoint ?? widget.pin;
       // Belum ada titik (GPS masih berjalan): jangan menaruh pin dari geseran peta.
       if (anchor == null || !_beyondThreshold(anchor, center)) return;
       _lastReportedPoint = center;
-      _markerTarget = center;
-      _flushMarkerMove();
       widget.onPinMoved(center);
     });
   }
 
-  void _handleLongPress(GeoPoint point) {
+  void _handleLongPress(LatLng point) {
     _moveTimer?.cancel();
     _lastReportedPoint = point;
-    _markerTarget = point;
-    _flushMarkerMove();
     widget.onPinMoved(point);
   }
 
-  /// Tap pada marker yang sudah terpasang → hapus pin.
-  void _handleMarkerTap(GeoPoint point) {
-    final placed = _placedMarker;
-    if (placed == null) {
-      // Beberapa platform mengirim geo point saat peta diketuk (bukan marker).
-      _handleLongPress(point);
-      return;
-    }
-    if (!_isSamePoint(placed, point)) return;
+  void _removePin() {
     _moveTimer?.cancel();
-    _markerTarget = null;
     _lastReportedPoint = null;
-    _removePlacedMarker();
     widget.onPinMoved(null);
   }
 
-  static bool _isSamePoint(GeoPoint a, GeoPoint b) =>
-      !_beyondThreshold(a, b);
-
-  Future<void> _removePlacedMarker() async {
-    final marker = _placedMarker;
-    if (marker == null) return;
-    _placedMarker = null;
-    try {
-      await _controller.removeMarker(marker);
-    } catch (_) {
-      // Marker mungkin sudah dihapus native.
-    }
-  }
-
-  Future<void> _zoomIn() async {
-    if (_zoomLevel >= 19) return;
-    _zoomLevel++;
-    await _controller.zoomIn();
-  }
-
-  Future<void> _zoomOut() async {
-    if (_zoomLevel <= 12) return;
-    _zoomLevel--;
-    await _controller.zoomOut();
-  }
-
-  /// Antrean kecil: satu reposition berjalan, target terbaru diproses setelahnya.
-  Future<void> _flushMarkerMove() async {
-    if (_isMovingMarker || !_mapReady) return;
-    final target = _markerTarget;
-    if (target == null) return;
-    _markerTarget = null;
-
-    final previous = _placedMarker;
-    if (previous == null) {
-      _isMovingMarker = true;
-      try {
-        await _controller.addMarker(target, markerIcon: _pinIcon);
-        _placedMarker = target;
-      } catch (_) {
-        // Marker belum terpasang; dicoba lagi saat callback berikutnya.
-      } finally {
-        _isMovingMarker = false;
-      }
-      return;
-    }
-    if (previous == target) return;
-
-    _isMovingMarker = true;
-    try {
-      await _controller.changeLocationMarker(
-        oldLocation: previous,
-        newLocation: target,
-        markerIcon: _pinIcon,
-      );
-      _placedMarker = target;
-    } catch (_) {
-      // Pertahankan posisi terakhir yang berhasil dipasang.
-    } finally {
-      _isMovingMarker = false;
-    }
-    if (_markerTarget != null) _flushMarkerMove();
+  void _zoomBy(double delta) {
+    final camera = _controller.camera;
+    final nextZoom = (camera.zoom + delta).clamp(12.0, 19.0);
+    _controller.move(camera.center, nextZoom);
   }
 
   Future<void> _refreshGps() async {
@@ -198,7 +113,7 @@ class _LocationPickerSectionState extends State<LocationPickerSection> {
     if (!mounted) return;
     final target = widget.pin ?? _lastReportedPoint;
     if (target != null) {
-      await _controller.moveTo(target, animate: true);
+      _controller.move(target, _controller.camera.zoom);
     }
   }
 
@@ -225,39 +140,50 @@ class _LocationPickerSectionState extends State<LocationPickerSection> {
                 child: Stack(
                   children: [
                     Positioned.fill(
-                      child: OSMFlutter(
-                          key: const ValueKey<String>('create_report_map'),
-                          controller: _controller,
-                          osmOption: const OSMOption(
-                            showZoomController: false,
-                            enableRotationByGesture: false,
-                            zoomOption: ZoomOption(
-                              initZoom: 15,
-                              minZoomLevel: 12,
-                              maxZoomLevel: 19,
-                            ),
+                      child: FlutterMap(
+                        key: const ValueKey<String>('create_report_map'),
+                        mapController: _controller,
+                        options: MapOptions(
+                          initialCenter: pin ?? _fallbackCenter,
+                          initialZoom: 15,
+                          minZoom: 12,
+                          maxZoom: 19,
+                          interactionOptions: const InteractionOptions(
+                            flags:
+                                InteractiveFlag.all & ~InteractiveFlag.rotate,
                           ),
-                          mapIsLoading: const Center(
-                            child: CircularProgressIndicator(
-                              color: AppColors.primary,
-                            ),
-                          ),
-                          onMapIsReady: (ready) {
-                            setState(() => _mapReady = ready);
-                            if (ready && _placedMarker == null) {
-                              final initial = _markerTarget ??
-                                  _lastReportedPoint ??
-                                  widget.pin;
-                              if (initial != null) {
-                                _markerTarget = initial;
-                                _flushMarkerMove();
-                              }
-                            }
+                          onLongPress: (_, point) => _handleLongPress(point),
+                          onPositionChanged: (camera, hasGesture) {
+                            if (hasGesture) _handleMapMoved(camera.center);
                           },
-                          onMapMoved: _handleMapMoved,
-                          onGeoPointLongPress: _handleLongPress,
-                          onGeoPointClicked: _handleMarkerTap,
                         ),
+                        children: [
+                          TileLayer(
+                            urlTemplate:
+                                'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                            userAgentPackageName:
+                                'com.paradisus_animalium.pantaura',
+                            tileProvider: NetworkTileProvider(
+                              cachingProvider:
+                                  const DisabledMapCachingProvider(),
+                            ),
+                          ),
+                          if (pin != null)
+                            MarkerLayer(
+                              markers: [
+                                Marker(
+                                  point: pin,
+                                  width: 132,
+                                  height: 68,
+                                  child: GestureDetector(
+                                    onTap: _removePin,
+                                    child: const Center(child: _ReportPin()),
+                                  ),
+                                ),
+                              ],
+                            ),
+                        ],
+                      ),
                     ),
                     Positioned(
                       top: AppSpacing.spaceXs,
@@ -306,8 +232,8 @@ class _LocationPickerSectionState extends State<LocationPickerSection> {
                       top: 56,
                       right: AppSpacing.spaceXs,
                       child: _ZoomControls(
-                        onZoomIn: _zoomIn,
-                        onZoomOut: _zoomOut,
+                        onZoomIn: () => _zoomBy(1),
+                        onZoomOut: () => _zoomBy(-1),
                       ),
                     ),
                     const Positioned(
@@ -422,15 +348,15 @@ class _LocationPickerSectionState extends State<LocationPickerSection> {
   }
 }
 
-/// Kontrol zoom: 12–19 sesuai batas [ZoomOption].
+/// Kontrol zoom: 12–19 sesuai batas [MapOptions].
 class _ZoomControls extends StatelessWidget {
   const _ZoomControls({
     required this.onZoomIn,
     required this.onZoomOut,
   });
 
-  final Future<void> Function() onZoomIn;
-  final Future<void> Function() onZoomOut;
+  final VoidCallback onZoomIn;
+  final VoidCallback onZoomOut;
 
   @override
   Widget build(BuildContext context) {
@@ -526,18 +452,16 @@ class _MapGuideChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Expanded(
+          const Expanded(
             flex: 1,
-            child: const Icon(Icons.touch_app_rounded,
+            child: Icon(Icons.touch_app_rounded,
                 size: 15, color: AppColors.primary),
           ),
-          // const SizedBox(width: AppSpacing.space2xs),
           Expanded(
             flex: 6,
             child: Text(
               'Tekan lama peta untuk titik • ketuk pin untuk hapus',
               style: AppTypography.caption.copyWith(color: AppColors.textHeader),
-              
             ),
           ),
         ],

@@ -1,5 +1,5 @@
-import 'package:flutter_osm_plugin/flutter_osm_plugin.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:latlong2/latlong.dart';
 
 /// State immutable halaman Buat Laporan Bencana.
 /// Posisi awal tidak memakai titik demo — diisi dari GPS akurasi tinggi.
@@ -19,7 +19,7 @@ class CreateReportData {
   factory CreateReportData.initial() => const CreateReportData();
 
   final String disasterType;
-  final GeoPoint? pin;
+  final LatLng? pin;
   final String address;
   final List<XFile> mediaFiles;
   final String description;
@@ -29,7 +29,7 @@ class CreateReportData {
 
   CreateReportData copyWith({
     String? disasterType,
-    GeoPoint? pin,
+    LatLng? pin,
     bool clearPin = false,
     String? address,
     List<XFile>? mediaFiles,

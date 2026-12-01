@@ -1,7 +1,9 @@
-import 'package:flutter_osm_plugin/flutter_osm_plugin.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/models/api_models.dart';
 import '../../core/theme/theme.dart';
 import 'map_notifier.dart';
 import 'map_state.dart';
@@ -23,53 +25,77 @@ class MapScreen extends ConsumerStatefulWidget {
 }
 
 class _MapScreenState extends ConsumerState<MapScreen> {
-  late final MapController _controller = MapController.withPosition(
-    initPosition: MapData.demoCenter,
-  );
+  final MapController _controller = MapController();
 
-  bool _mapReady = false;
-  final List<GeoPoint> _markerPoints = <GeoPoint>[];
-  Future<void> _pendingSync = Future.value();
-
-  /// Sinkronisasi di-antre agar filter cepat tidak menumpuk/duplikat marker.
-  void _syncMarkers(MapData data) {
-    _pendingSync = _pendingSync.then((_) => _syncMarkersNow(data));
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
   }
 
-  Future<void> _syncMarkersNow(MapData data) async {
-    if (!_mapReady) return;
-    final previous = List<GeoPoint>.from(_markerPoints);
-    _markerPoints.clear();
+  void _onSafeZoneTap(SafeZoneModel zone) {
+    final address = zone.address?.trim() ?? '';
+    final message = address.isEmpty ? zone.name : '${zone.name} • $address';
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(content: Text(message), duration: const Duration(seconds: 3)),
+    );
+  }
 
-    if (previous.isNotEmpty) {
-      try {
-        await _controller.removeMarkers(previous);
-      } catch (_) {
-        // Marker mungkin belum terpasang pada platform native.
-      }
-    }
+  void _zoomBy(double delta) {
+    final camera = _controller.camera;
+    final nextZoom = (camera.zoom + delta).clamp(4.0, 19.0);
+    _controller.move(camera.center, nextZoom);
+  }
+
+  Future<void> _locate() async {
+    await ref.read(mapProvider.notifier).refreshLocation();
+    if (!mounted) return;
+    final position = ref.read(mapProvider).value?.userPosition;
+    final target = position != null
+        ? LatLng(position.latitude, position.longitude)
+        : MapData.demoCenter;
+    _controller.move(target, _controller.camera.zoom);
+  }
+
+  List<Marker> _buildMarkers(MapData data) {
+    final markers = <Marker>[];
 
     // Posko dipasang lebih dulu agar menang bila koordinatnya beririsan.
     for (final zone in data.safeZones) {
-      await _addMarkerOnce(
-        data.pointOfSafeZone(zone),
-        MarkerIcon(
+      markers.add(
+        Marker(
           key: ValueKey(data.safeZoneMarkerId(zone)),
-          iconWidget: SafeZonePin(type: zone.type),
+          point: data.pointOfSafeZone(zone),
+          width: 72,
+          height: 72,
+          child: GestureDetector(
+            onTap: () => _onSafeZoneTap(zone),
+            child: Center(child: SafeZonePin(type: zone.type)),
+          ),
         ),
       );
     }
 
     for (final incident in data.filteredIncidents) {
-      await _addMarkerOnce(
-        data.pointOf(incident),
-        MarkerIcon(
+      markers.add(
+        Marker(
           key: ValueKey('incident_${incident.id}'),
-          iconWidget: IncidentPin(
-            disasterType: incident.disasterType,
-            status: incident.status,
-            reportsCount: incident.reportsCount,
-            isSelected: data.selectedIncidentId == incident.id,
+          point: data.pointOf(incident),
+          width: 80,
+          height: 80,
+          child: GestureDetector(
+            onTap: () =>
+                ref.read(mapProvider.notifier).selectIncident(incident.id),
+            child: Center(
+              child: IncidentPin(
+                disasterType: incident.disasterType,
+                status: incident.status,
+                reportsCount: incident.reportsCount,
+                isSelected: data.selectedIncidentId == incident.id,
+              ),
+            ),
           ),
         ),
       );
@@ -77,68 +103,23 @@ class _MapScreenState extends ConsumerState<MapScreen> {
 
     final position = data.userPosition;
     final userPoint = position != null
-        ? GeoPoint(
-            latitude: position.latitude,
-            longitude: position.longitude,
-          )
+        ? LatLng(position.latitude, position.longitude)
         : MapData.demoCenter;
-    await _addMarkerOnce(
-      userPoint,
-      MarkerIcon(
+    markers.add(
+      Marker(
         key: const ValueKey('user_location'),
-        iconWidget: UserLocationPin(isDemo: position == null),
+        point: userPoint,
+        width: 112,
+        height: 72,
+        child: Center(child: UserLocationPin(isDemo: position == null)),
       ),
     );
-  }
 
-  Future<void> _addMarkerOnce(GeoPoint point, MarkerIcon icon) async {
-    if (_markerPoints.contains(point)) return;
-    try {
-      await _controller.addMarker(point, markerIcon: icon);
-      _markerPoints.add(point);
-    } catch (_) {
-      // Lanjutkan ke marker berikutnya bila satu gagal dipasang.
-    }
-  }
-
-  Future<void> _onPinClicked(GeoPoint point) async {
-    final notifier = ref.read(mapProvider.notifier);
-    final zone = notifier.findSafeZoneByPoint(point);
-    if (zone != null) {
-      final address = zone.address?.trim() ?? '';
-      final message = address.isEmpty ? zone.name : '${zone.name} • $address';
-      final messenger = ScaffoldMessenger.of(context);
-      messenger.hideCurrentSnackBar();
-      messenger.showSnackBar(
-        SnackBar(content: Text(message), duration: const Duration(seconds: 3)),
-      );
-      return;
-    }
-    final incidentId = notifier.findIncidentIdByPoint(point);
-    if (incidentId == null) return;
-    await notifier.selectIncident(incidentId);
-  }
-
-  Future<void> _locate() async {
-    await ref.read(mapProvider.notifier).refreshLocation();
-    final position = ref.read(mapProvider).value?.userPosition;
-    final target = position != null
-        ? GeoPoint(
-            latitude: position.latitude,
-            longitude: position.longitude,
-          )
-        : MapData.demoCenter;
-    await _controller.moveTo(target, animate: true);
+    return markers;
   }
 
   @override
   Widget build(BuildContext context) {
-    // Riverpod 3: ref.listen harus dipanggil di dalam build, bukan initState.
-    ref.listen(mapProvider, (_, next) {
-      final data = next.value;
-      if (data != null) _syncMarkers(data);
-    });
-
     final mapAsync = ref.watch(mapProvider);
     final data = mapAsync.value ?? const MapData();
     final selectedDetail = data.selectedDetail;
@@ -150,25 +131,33 @@ class _MapScreenState extends ConsumerState<MapScreen> {
         child: Stack(
           children: [
             Positioned.fill(
-              child: OSMFlutter(
-                controller: _controller,
-                osmOption: const OSMOption(
-                  showZoomController: false,
-                  enableRotationByGesture: false,
-                  zoomOption: ZoomOption(
-                    initZoom: MapData.demoZoom,
-                    minZoomLevel: 4,
-                    maxZoomLevel: 19,
+              child: FlutterMap(
+                mapController: _controller,
+                options: const MapOptions(
+                  initialCenter: MapData.demoCenter,
+                  initialZoom: MapData.demoZoom,
+                  minZoom: 4,
+                  maxZoom: 19,
+                  interactionOptions: InteractionOptions(
+                    flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
                   ),
                 ),
-                mapIsLoading: const Center(
-                  child: CircularProgressIndicator(color: AppColors.primary),
-                ),
-                onMapIsReady: (ready) {
-                  setState(() => _mapReady = ready);
-                  if (ready) _syncMarkers(ref.read(mapProvider).value ?? const MapData());
-                },
-                onGeoPointClicked: _onPinClicked,
+                children: [
+                  TileLayer(
+                    urlTemplate:
+                        'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                    userAgentPackageName: 'com.paradisus_animalium.pantaura',
+                    tileProvider: NetworkTileProvider(
+                      cachingProvider: const DisabledMapCachingProvider(),
+                    ),
+                  ),
+                  MarkerLayer(markers: _buildMarkers(data)),
+                  const RichAttributionWidget(
+                    attributions: [
+                      TextSourceAttribution('OpenStreetMap contributors'),
+                    ],
+                  ),
+                ],
               ),
             ),
             Positioned(
@@ -212,8 +201,8 @@ class _MapScreenState extends ConsumerState<MapScreen> {
               right: AppSpacing.margin,
               bottom: AppSpacing.spaceMd,
               child: MapControls(
-                onZoomIn: () => _controller.zoomIn(),
-                onZoomOut: () => _controller.zoomOut(),
+                onZoomIn: () => _zoomBy(1),
+                onZoomOut: () => _zoomBy(-1),
                 onLocate: _locate,
               ),
             ),
@@ -245,8 +234,11 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.cloud_off_rounded,
-                              size: 48, color: AppColors.error),
+                          const Icon(
+                            Icons.cloud_off_rounded,
+                            size: 48,
+                            color: AppColors.error,
+                          ),
                           const SizedBox(height: AppSpacing.spaceSm),
                           Text(
                             'Gagal memuat peta bencana',

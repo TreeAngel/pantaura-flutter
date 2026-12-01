@@ -1,9 +1,9 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_osm_plugin/flutter_osm_plugin.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../../core/providers.dart';
@@ -38,10 +38,7 @@ class CreateReportNotifier extends AsyncNotifier<CreateReportData> {
       );
       state = AsyncData(
         current.copyWith(
-          pin: GeoPoint(
-            latitude: position.latitude,
-            longitude: position.longitude,
-          ),
+          pin: LatLng(position.latitude, position.longitude),
           isLocating: false,
         ),
       );
@@ -51,7 +48,7 @@ class CreateReportNotifier extends AsyncNotifier<CreateReportData> {
   }
 
   /// [point] null berarti pin dihapus pengguna (tap pin kedua kali).
-  void movePin(GeoPoint? point) {
+  void movePin(LatLng? point) {
     final current = state.value;
     if (current == null) return;
     state = AsyncData(

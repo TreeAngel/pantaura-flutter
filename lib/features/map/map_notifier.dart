@@ -1,6 +1,6 @@
-import 'package:flutter_osm_plugin/flutter_osm_plugin.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../../core/models/api_models.dart';
@@ -57,13 +57,13 @@ class MapNotifier extends AsyncNotifier<MapData> {
     }
   }
 
-  static bool _isSamePoint(GeoPoint a, GeoPoint b) =>
+  static bool _isSamePoint(LatLng a, LatLng b) =>
       (a.latitude - b.latitude).abs() < _pointTolerance &&
       (a.longitude - b.longitude).abs() < _pointTolerance;
 
-  /// `onGeoPointClicked` hanya mengembalikan koordinat, bukan id marker.
+  /// Cari id insiden berdasarkan koordinat titik.
   /// Titik posko sengaja diabaikan agar tidak membuka sheet insiden.
-  String? findIncidentIdByPoint(GeoPoint point) {
+  String? findIncidentIdByPoint(LatLng point) {
     final current = state.value;
     if (current == null) return null;
     final safeZonePoints = current.safeZones.map(current.pointOfSafeZone).toList();
@@ -79,7 +79,7 @@ class MapNotifier extends AsyncNotifier<MapData> {
   }
 
   /// Dipakai screen untuk snackbar ringkas nama + alamat posko.
-  SafeZoneModel? findSafeZoneByPoint(GeoPoint point) {
+  SafeZoneModel? findSafeZoneByPoint(LatLng point) {
     final current = state.value;
     if (current == null) return null;
     for (final zone in current.safeZones) {

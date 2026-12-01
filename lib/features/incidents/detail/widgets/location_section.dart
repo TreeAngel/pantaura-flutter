@@ -1,4 +1,5 @@
-import 'package:flutter_osm_plugin/flutter_osm_plugin.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/models/api_models.dart';
@@ -81,9 +82,42 @@ class LocationCard extends StatelessWidget {
                 SizedBox(
                   height: 176,
                   width: double.infinity,
-                  child: _StaticOsmPreview(
-                    latitude: incident.latitude,
-                    longitude: incident.longitude,
+                  child: FlutterMap(
+                    key: ValueKey('${incident.latitude},${incident.longitude}'),
+                    options: MapOptions(
+                      initialCenter:
+                          LatLng(incident.latitude, incident.longitude),
+                      initialZoom: 15,
+                      interactionOptions: const InteractionOptions(
+                        flags: InteractiveFlag.none,
+                      ),
+                    ),
+                    children: [
+                      TileLayer(
+                        urlTemplate:
+                            'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                        userAgentPackageName:
+                            'com.paradisus_animalium.pantaura',
+                        tileProvider: NetworkTileProvider(
+                          cachingProvider: const DisabledMapCachingProvider(),
+                        ),
+                      ),
+                      MarkerLayer(
+                        markers: [
+                          Marker(
+                            point:
+                                LatLng(incident.latitude, incident.longitude),
+                            width: 48,
+                            height: 48,
+                            child: const Icon(
+                              Icons.location_pin,
+                              color: AppColors.statusVerified,
+                              size: 48,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
                 ),
                 Positioned(
@@ -169,88 +203,6 @@ class LocationCard extends StatelessWidget {
                   ],
                 ),
               ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _StaticOsmPreview extends StatefulWidget {
-  const _StaticOsmPreview({
-    required this.latitude,
-    required this.longitude,
-  });
-
-  final double latitude;
-  final double longitude;
-
-  @override
-  State<_StaticOsmPreview> createState() => _StaticOsmPreviewState();
-}
-
-class _StaticOsmPreviewState extends State<_StaticOsmPreview> {
-  late final MapController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    final center = GeoPoint(
-      latitude: widget.latitude,
-      longitude: widget.longitude,
-    );
-    _controller = MapController.withPosition(
-      initPosition: center,
-      areaLimit: BoundingBox.fromCenter(center, 0.001),
-    );
-  }
-
-  @override
-  void didUpdateWidget(covariant _StaticOsmPreview oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.latitude != oldWidget.latitude ||
-        widget.longitude != oldWidget.longitude) {
-      final center = GeoPoint(
-        latitude: widget.latitude,
-        longitude: widget.longitude,
-      );
-      _controller.moveTo(center);
-      _controller.limitAreaMap(BoundingBox.fromCenter(center, 0.001));
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final center = GeoPoint(
-      latitude: widget.latitude,
-      longitude: widget.longitude,
-    );
-
-    // AbsorbPointer + minZoom == maxZoom + areaLimit menjaga peta tetap statis.
-    return AbsorbPointer(
-      child: OSMFlutter(
-        controller: _controller,
-        mapIsLoading: const Center(child: CircularProgressIndicator()),
-        osmOption: OSMOption(
-          showZoomController: false,
-          enableRotationByGesture: false,
-          zoomOption: const ZoomOption(
-            initZoom: 15,
-            minZoomLevel: 15,
-            maxZoomLevel: 15,
-          ),
-          staticPoints: [
-            StaticPositionGeoPoint(
-              'incident_location',
-              const MarkerIcon(
-                icon: Icon(
-                  Icons.location_pin,
-                  color: AppColors.statusVerified,
-                  size: 48,
-                ),
-              ),
-              [center],
             ),
           ],
         ),

@@ -1,15 +1,12 @@
-import 'package:flutter_osm_plugin/flutter_osm_plugin.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:latlong2/latlong.dart';
 
 import '../../core/models/api_models.dart';
 
 /// State immutable halaman peta bencana interaktif.
 class MapData {
   /// Titik awal demo ( Jakarta Timur ) agar peta langsung terisi saat dibuka.
-  static final GeoPoint demoCenter = GeoPoint(
-    latitude: -6.19099,
-    longitude: 106.84264,
-  );
+  static const LatLng demoCenter = LatLng(-6.19099, 106.84264);
   static const double demoZoom = 15.0;
 
   const MapData({
@@ -34,15 +31,11 @@ class MapData {
   final String? activeStatusFilter;
   final String searchQuery;
 
-  GeoPoint pointOf(IncidentSummaryModel incident) => GeoPoint(
-        latitude: incident.latitude,
-        longitude: incident.longitude,
-      );
+  LatLng pointOf(IncidentSummaryModel incident) =>
+      LatLng(incident.latitude, incident.longitude);
 
-  GeoPoint pointOfSafeZone(SafeZoneModel zone) => GeoPoint(
-        latitude: zone.latitude,
-        longitude: zone.longitude,
-      );
+  LatLng pointOfSafeZone(SafeZoneModel zone) =>
+      LatLng(zone.latitude, zone.longitude);
 
   /// Id marker posko memakai prefix agar tidak bertabrakan dengan insiden.
   String safeZoneMarkerId(SafeZoneModel zone) => 'safezone_${zone.id}';

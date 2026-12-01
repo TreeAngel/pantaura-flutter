@@ -1,5 +1,6 @@
-import 'package:flutter_osm_plugin/flutter_osm_plugin.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/models/api_models.dart';
@@ -36,18 +37,15 @@ class LocationSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final incidentPoint = GeoPoint(
-      latitude: incident.latitude,
-      longitude: incident.longitude,
-    );
+    final incidentPoint = LatLng(incident.latitude, incident.longitude);
     final position = userPosition;
     final userPoint = position != null
-        ? GeoPoint(latitude: position.latitude, longitude: position.longitude)
+        ? LatLng(position.latitude, position.longitude)
         : null;
     final mapCenter = userPoint != null
-        ? GeoPoint(
-            latitude: (incidentPoint.latitude + userPoint.latitude) / 2,
-            longitude: (incidentPoint.longitude + userPoint.longitude) / 2,
+        ? LatLng(
+            (incidentPoint.latitude + userPoint.latitude) / 2,
+            (incidentPoint.longitude + userPoint.longitude) / 2,
           )
         : incidentPoint;
 
@@ -83,16 +81,53 @@ class LocationSection extends StatelessWidget {
                     width: double.infinity,
                     child: Stack(
                       children: [
-                        _StaticOsmReportPreview(
+                        FlutterMap(
                           key: ValueKey(
                             '${incidentPoint.latitude},${incidentPoint.longitude}_'
                             '${userPoint?.latitude},${userPoint?.longitude}',
                           ),
-                          center: mapCenter,
-                          incidentPoint: incidentPoint,
-                          incidentIcon: _disasterIcon(incident.disasterType),
-                          userPoint: userPoint,
-                          distanceMeters: distanceMeters,
+                          options: MapOptions(
+                            initialCenter: mapCenter,
+                            initialZoom: 15,
+                            interactionOptions: const InteractionOptions(
+                              flags: InteractiveFlag.none,
+                            ),
+                          ),
+                          children: [
+                            TileLayer(
+                              urlTemplate:
+                                  'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                              userAgentPackageName:
+                                  'com.paradisus_animalium.pantaura',
+                              tileProvider: NetworkTileProvider(
+                                cachingProvider:
+                                    const DisabledMapCachingProvider(),
+                              ),
+                            ),
+                            MarkerLayer(
+                              markers: [
+                                Marker(
+                                  point: incidentPoint,
+                                  width: 112,
+                                  height: 68,
+                                  alignment: Alignment.topCenter,
+                                  child: _MainIncidentPin(
+                                    icon: _disasterIcon(incident.disasterType),
+                                  ),
+                                ),
+                                if (userPoint != null)
+                                  Marker(
+                                    point: userPoint,
+                                    width: 150,
+                                    height: 68,
+                                    alignment: Alignment.bottomCenter,
+                                    child: _UserGpsPin(
+                                      distanceMeters: distanceMeters,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ],
                         ),
                         Positioned(
                           left: AppSpacing.spaceXs,
@@ -360,79 +395,6 @@ class _UserGpsPin extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _StaticOsmReportPreview extends StatefulWidget {
-  const _StaticOsmReportPreview({
-    super.key,
-    required this.center,
-    required this.incidentPoint,
-    required this.incidentIcon,
-    required this.userPoint,
-    required this.distanceMeters,
-  });
-
-  final GeoPoint center;
-  final GeoPoint incidentPoint;
-  final IconData incidentIcon;
-  final GeoPoint? userPoint;
-  final double? distanceMeters;
-
-  @override
-  State<_StaticOsmReportPreview> createState() =>
-      _StaticOsmReportPreviewState();
-}
-
-class _StaticOsmReportPreviewState extends State<_StaticOsmReportPreview> {
-  late final MapController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = MapController.withPosition(
-      initPosition: widget.center,
-      areaLimit: BoundingBox.fromCenter(widget.center, 0.005),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final userPoint = widget.userPoint;
-    return AbsorbPointer(
-      child: OSMFlutter(
-        controller: _controller,
-        mapIsLoading: const Center(child: CircularProgressIndicator()),
-        osmOption: OSMOption(
-          showZoomController: false,
-          enableRotationByGesture: false,
-          zoomOption: const ZoomOption(
-            initZoom: 15,
-            minZoomLevel: 15,
-            maxZoomLevel: 15,
-          ),
-          staticPoints: [
-            StaticPositionGeoPoint(
-              'incident_main',
-              MarkerIcon(
-                iconWidget: _MainIncidentPin(icon: widget.incidentIcon),
-              ),
-              [widget.incidentPoint],
-            ),
-            if (userPoint != null)
-              StaticPositionGeoPoint(
-                'user_position',
-                MarkerIcon(
-                  iconWidget: _UserGpsPin(
-                    distanceMeters: widget.distanceMeters,
-                  ),
-                ),
-                [userPoint],
-              ),
-          ],
-        ),
-      ),
     );
   }
 }
