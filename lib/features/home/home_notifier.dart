@@ -253,13 +253,15 @@ class HomeNotifier extends AsyncNotifier<HomeData> {
     }
   }
 
-  /// Muat halaman insiden berikutnya (pagination).
-  Future<void> loadMoreIncidents() async {
+  /// Pindah ke halaman insiden tertentu (pagination bernomor).
+  Future<void> goToPage(int page) async {
     final current = state.value;
     if (current == null ||
-        !current.hasMore ||
         current.isLoadingMore ||
         current.activeWatchArea != null) {
+      return;
+    }
+    if (page < 1 || page > current.lastPage || page == current.currentPage) {
       return;
     }
 
@@ -267,23 +269,22 @@ class HomeNotifier extends AsyncNotifier<HomeData> {
 
     try {
       final incidentService = ref.read(incidentServiceProvider);
-      final nextPage = current.currentPage + 1;
       final paginated = await incidentService.getIncidents(
         type: current.selectedCategory.apiValue,
-        page: nextPage,
+        page: page,
       );
 
-      final updatedList = [...current.incidents, ...paginated.data];
       state = AsyncData(
         current.copyWith(
-          incidents: updatedList,
+          incidents: paginated.data,
           allIncidentsForSummary:
               current.selectedCategory == DisasterCategoryFilter.all
-                  ? updatedList
+                  ? paginated.data
                   : current.allIncidentsForSummary,
           currentPage: paginated.currentPage,
           lastPage: paginated.lastPage,
           isLoadingMore: false,
+          lastUpdated: DateTime.now(),
         ),
       );
     } catch (_) {

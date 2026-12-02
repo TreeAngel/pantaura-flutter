@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/models/api_models.dart';
 import '../../../core/theme/theme.dart';
+import '../../../core/widgets/disaster_icon_box.dart';
 import '../../../core/widgets/incident_confirmations_count.dart';
 import '../../../core/widgets/incident_status_chip.dart';
 import '../../../core/widgets/resolved_address_text.dart';
@@ -115,43 +116,69 @@ class HomeIncidentCard extends StatelessWidget {
                         ? incident.statusLabel.toUpperCase()
                         : null,
                   ),
-                  ConfirmationsCount(confirmationsCount: incident.confirmationsCount),
+                  ConfirmationsCount(
+                    confirmationsCount: incident.confirmationsCount,
+                  ),
                 ],
               ),
               const SizedBox(height: AppSpacing.spaceSm),
 
-              // Title
-              Text(
-                incident.title,
-                style: AppTypography.headlineSm.copyWith(
-                  color: AppColors.textHeader,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 6),
-
-              // Location line
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(
-                    Icons.pin_drop_rounded,
-                    size: 18,
-                    color: isResolved
-                        ? AppColors.statusResolved
-                        : AppColors.primary,
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: ResolvedAddressText(
-                      address: incident.address,
-                      latitude: incident.latitude,
-                      longitude: incident.longitude,
-                      fallbackText: fallbackLocation,
-                      style: AppTypography.bodyMd.copyWith(
-                        color: AppColors.textPrimary,
-                        fontWeight: FontWeight.w500,
+                  ClipRRect(
+                    borderRadius: AppRadius.roundedMd,
+                    child: SizedBox(
+                      width: 64,
+                      height: 64,
+                      child: DisasterIconBox(
+                        disasterType: incident.disasterType,
+                        status: incident.status,
                       ),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.spaceSm),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        // Title
+                        Text(
+                          incident.title,
+                          style: AppTypography.headlineSm.copyWith(
+                            color: AppColors.textHeader,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // Location line
+                            Icon(
+                              Icons.pin_drop_rounded,
+                              size: 18,
+                              color: isResolved
+                                  ? AppColors.statusResolved
+                                  : AppColors.primary,
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: ResolvedAddressText(
+                                address: incident.address,
+                                latitude: incident.latitude,
+                                longitude: incident.longitude,
+                                fallbackText: fallbackLocation,
+                                style: AppTypography.bodyMd.copyWith(
+                                  color: AppColors.textPrimary,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
                   ),
                 ],
