@@ -65,6 +65,7 @@ class ProfileIdentityCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    const SizedBox(height: AppSpacing.spaceSm),
                     Text(
                       name,
                       style: AppTypography.headlineMd.copyWith(
@@ -87,21 +88,21 @@ class ProfileIdentityCard extends StatelessWidget {
                         ),
                       ],
                     ),
-                    const SizedBox(height: AppSpacing.space2xs),
-                    Row(
-                      children: [
-                        const Icon(Icons.location_on_outlined,
-                            size: 16, color: AppColors.primaryContainer),
-                        const SizedBox(width: AppSpacing.space2xs),
-                        Expanded(
-                          child: Text(
-                            'Alamat warga belum diisi',
-                            style: AppTypography.bodySm,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ],
-                    ),
+                    // const SizedBox(height: AppSpacing.space2xs),
+                    // Row(
+                    //   children: [
+                    //     const Icon(Icons.location_on_outlined,
+                    //         size: 16, color: AppColors.primaryContainer),
+                    //     const SizedBox(width: AppSpacing.space2xs),
+                    //     Expanded(
+                    //       child: Text(
+                    //         'Alamat warga belum diisi',
+                    //         style: AppTypography.bodySm,
+                    //         overflow: TextOverflow.ellipsis,
+                    //       ),
+                    //     ),
+                    //   ],
+                    // ),
                   ],
                 ),
               ),

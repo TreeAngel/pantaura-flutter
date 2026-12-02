@@ -300,7 +300,7 @@ class _SafeZoneSheetContent extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       'Koordinat: ${safeZone.latitude.toStringAsFixed(5)}, '
-                      '${safeZone.longitude.toStringAsFixed(5)} • ID: ${safeZone.id}',
+                      '${safeZone.longitude.toStringAsFixed(5)}',
                       style: AppTypography.caption,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,

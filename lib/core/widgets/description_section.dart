@@ -21,7 +21,7 @@ class DescriptionSection extends StatelessWidget {
     this.fieldLabel,
     this.fieldNote,
     this.fieldNoteIcon,
-    this.hintText = 'Deskripsikan kondisi lapangan saat ini...',
+    this.hintText = 'Deskripsikan kondisi lapangan saat ini... (min. 3 karakter)',
     this.maxLength = 500,
     this.minLines = 4,
     this.maxLines = 4,

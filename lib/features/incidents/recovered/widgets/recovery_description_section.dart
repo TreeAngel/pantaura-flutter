@@ -33,7 +33,7 @@ class RecoveryDescriptionSection extends StatelessWidget {
       badgeText: 'Wajib',
       instruction:
           'Tuliskan ringkasan situasi untuk mempermudah proses verifikasi:',
-      hintText: 'Deskripsikan kondisi lapangan saat ini...',
+      hintText: 'Deskripsikan kondisi lapangan saat ini... (min. 3 karakter)',
       maxLength: kMaxReportDescriptionLength,
       minLines: 4,
       maxLines: 4,

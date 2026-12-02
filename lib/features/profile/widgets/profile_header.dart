@@ -11,7 +11,7 @@ class ProfileHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SectionHeader(
-      leadingIcon: Icons.shield_rounded,
+      leadingIcon: Icons.person_rounded,
       title: 'Profil Warga',
       actions: [
         SizedBox(

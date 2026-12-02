@@ -157,6 +157,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       decoration: const InputDecoration(
                         hintText: 'nama@domain.com',
                         prefixIcon: Icon(Icons.email_outlined),
+                        errorMaxLines: 4,
                       ),
                       validator: AuthValidators.validateEmail,
                     ),
@@ -180,6 +181,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       decoration: InputDecoration(
                         hintText: 'Minimal 12 karakter',
                         prefixIcon: const Icon(Icons.lock_outline_rounded),
+                        errorMaxLines: 4,
                         suffixIcon: IconButton(
                           icon: Icon(
                             _obscurePassword

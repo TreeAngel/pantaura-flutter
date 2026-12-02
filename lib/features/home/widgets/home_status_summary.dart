@@ -15,9 +15,9 @@ class HomeStatusSummaryStrip extends StatelessWidget {
 
   String _formatUpdatedTime(DateTime time) {
     final diff = DateTime.now().difference(time);
-    if (diff.inSeconds < 60) return 'Baru saja diperbarui (terus scroll untuk menampilkan data baru)';
-    if (diff.inMinutes < 60) return 'Pembaruan ${diff.inMinutes} mnt lalu (terus scroll untuk menampilkan data baru)';
-    return 'Pembaruan ${diff.inHours} jam lalu (terus scroll untuk menampilkan data baru)';
+    if (diff.inSeconds < 60) return 'Baru saja diperbarui';
+    if (diff.inMinutes < 60) return 'Pembaruan ${diff.inMinutes} menit lalu';
+    return 'Pembaruan ${diff.inHours} jam lalu';
   }
 
   @override

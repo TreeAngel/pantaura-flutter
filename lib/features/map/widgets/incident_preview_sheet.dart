@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/models/api_models.dart';
 import '../../../core/routing/app_routes.dart';
 import '../../../core/theme/theme.dart';
+import '../../../core/widgets/disaster_icon_box.dart';
 import '../../../core/widgets/incident_status_chip.dart';
 import 'incident_pin.dart';
 
@@ -325,7 +326,7 @@ class _SheetContent extends StatelessWidget {
                     fit: StackFit.expand,
                     children: [
                       if (media == null)
-                        _DisasterIconBox(
+                        DisasterIconBox(
                           disasterType: incident.disasterType,
                           status: incident.status,
                         )
@@ -333,7 +334,7 @@ class _SheetContent extends StatelessWidget {
                         Image.network(
                           media.url,
                           fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => _DisasterIconBox(
+                          errorBuilder: (_, _, _) => DisasterIconBox(
                             disasterType: incident.disasterType,
                             status: incident.status,
                           ),
@@ -384,30 +385,6 @@ class _SheetContent extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _DisasterIconBox extends StatelessWidget {
-  const _DisasterIconBox({
-    required this.disasterType,
-    required this.status,
-  });
-
-  final String disasterType;
-  final String status;
-
-  @override
-  Widget build(BuildContext context) {
-    final pinColor = statusPinColor(status);
-    return Container(
-      color: pinColor.withValues(alpha: 0.12),
-      alignment: Alignment.center,
-      child: Icon(
-        disasterIcon(disasterType),
-        size: 40,
-        color: pinColor,
-      ),
     );
   }
 }
