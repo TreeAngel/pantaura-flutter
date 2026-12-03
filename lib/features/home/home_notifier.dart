@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:geolocator/geolocator.dart';
 import '../../core/models/api_models.dart';
 import '../../core/providers.dart';
 import '../auth/auth_notifier.dart';
@@ -75,11 +76,15 @@ class HomeNotifier extends AsyncNotifier<HomeData> {
             .catchError((_) => <AlertModel>[])
         : Future.value(<AlertModel>[]);
 
-    final (paginatedIncidents, safeZones, watchAreas, alerts) = await (
+    final userPositionFuture = _resolveUserPosition();
+
+    final (paginatedIncidents, safeZones, watchAreas, alerts, userPosition) =
+        await (
       incidentsFuture,
       safeZonesFuture,
       watchAreasFuture,
       alertsFuture,
+      userPositionFuture,
     ).wait;
 
     final unreadCount = alerts.where((alert) => !alert.isRead).length;
@@ -100,8 +105,35 @@ class HomeNotifier extends AsyncNotifier<HomeData> {
       unreadAlertsCount: unreadCount,
       currentPage: paginatedIncidents.currentPage,
       lastPage: paginatedIncidents.lastPage,
+      userLatitude: userPosition?.latitude,
+      userLongitude: userPosition?.longitude,
       lastUpdated: DateTime.now(),
     );
+  }
+
+  Future<Position?> _resolveUserPosition() async {
+    try {
+      final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      if (!serviceEnabled) return null;
+
+      final permission = await Geolocator.checkPermission();
+      if (permission != LocationPermission.whileInUse &&
+          permission != LocationPermission.always) {
+        return null;
+      }
+
+      final lastKnown = await Geolocator.getLastKnownPosition();
+      if (lastKnown != null) return lastKnown;
+
+      return await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.low,
+          timeLimit: Duration(seconds: 3),
+        ),
+      );
+    } catch (_) {
+      return null;
+    }
   }
 
   /// Sinkronkan area pantauan & jumlah alert yang belum dibaca dari

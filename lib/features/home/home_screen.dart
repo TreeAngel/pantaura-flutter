@@ -301,7 +301,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   112,
                 ),
                 sliver: SliverToBoxAdapter(
-                  child: SafeZoneReassuranceCard(safeZones: data.safeZones),
+                  child: SafeZoneReassuranceCard(
+                    safeZones: data.safeZones,
+                    userLatitude: data.userLatitude,
+                    userLongitude: data.userLongitude,
+                  ),
                 ),
               ),
             ],

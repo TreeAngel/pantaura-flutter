@@ -1,3 +1,4 @@
+import 'package:geolocator/geolocator.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/models/api_models.dart';
@@ -285,17 +286,64 @@ class HomeIncidentCard extends StatelessWidget {
   }
 }
 
-/// Kartu yang menampilkan info Posko Siaga / Safe Zone.
+/// Kartu yang menampilkan info Posko Siaga / Safe Zone terdekat dari lokasi user.
 class SafeZoneReassuranceCard extends StatelessWidget {
-  const SafeZoneReassuranceCard({super.key, required this.safeZones});
+  const SafeZoneReassuranceCard({
+    super.key,
+    required this.safeZones,
+    this.userLatitude,
+    this.userLongitude,
+  });
 
   final List<SafeZoneModel> safeZones;
+  final double? userLatitude;
+  final double? userLongitude;
+
+  ({SafeZoneModel? zone, double? distanceMeters}) _findNearestZone() {
+    if (safeZones.isEmpty) return (zone: null, distanceMeters: null);
+
+    final lat = userLatitude;
+    final lng = userLongitude;
+    if (lat == null || lng == null) {
+      return (zone: safeZones.first, distanceMeters: null);
+    }
+
+    SafeZoneModel nearest = safeZones.first;
+    var minDistance = Geolocator.distanceBetween(
+      lat,
+      lng,
+      nearest.latitude,
+      nearest.longitude,
+    );
+
+    for (final zone in safeZones.skip(1)) {
+      final distance = Geolocator.distanceBetween(
+        lat,
+        lng,
+        zone.latitude,
+        zone.longitude,
+      );
+      if (distance < minDistance) {
+        minDistance = distance;
+        nearest = zone;
+      }
+    }
+
+    return (zone: nearest, distanceMeters: minDistance);
+  }
+
+  String _formatDistance(double meters) {
+    if (meters < 1000) return ' • ${meters.round()} m';
+    return ' • ${(meters / 1000).toStringAsFixed(1)} km';
+  }
 
   @override
   Widget build(BuildContext context) {
-    final firstZone = safeZones.isNotEmpty ? safeZones.first : null;
-    final subtitle = firstZone != null
-        ? 'Posko siaga terdekat (${firstZone.name}) siap siaga 24 jam${firstZone.address != null ? ' di ${firstZone.address}' : ''}.'
+    final (:zone, :distanceMeters) = _findNearestZone();
+    final distanceLabel =
+        distanceMeters != null ? _formatDistance(distanceMeters) : '';
+    final subtitle = zone != null
+        ? 'Posko siaga terdekat (${zone.name}$distanceLabel) siap siaga 24 jam${zone.address != null ? ' di ${zone.address}' : ''}.'
         : 'Posko siaga terdekat siap siaga 24 jam untuk membantu warga sekitar.';
 
     return Container(

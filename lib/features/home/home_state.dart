@@ -61,6 +61,8 @@ class HomeData {
     this.lastPage = 1,
     this.isLoadingMore = false,
     this.isFiltering = false,
+    this.userLatitude,
+    this.userLongitude,
     required this.lastUpdated,
   });
 
@@ -78,6 +80,8 @@ class HomeData {
   final int lastPage;
   final bool isLoadingMore;
   final bool isFiltering;
+  final double? userLatitude;
+  final double? userLongitude;
   final DateTime lastUpdated;
 
   bool get hasMore => currentPage < lastPage;
@@ -161,6 +165,8 @@ class HomeData {
     int? lastPage,
     bool? isLoadingMore,
     bool? isFiltering,
+    double? userLatitude,
+    double? userLongitude,
     DateTime? lastUpdated,
   }) {
     return HomeData(
@@ -183,6 +189,8 @@ class HomeData {
       lastPage: lastPage ?? this.lastPage,
       isLoadingMore: isLoadingMore ?? this.isLoadingMore,
       isFiltering: isFiltering ?? this.isFiltering,
+      userLatitude: userLatitude ?? this.userLatitude,
+      userLongitude: userLongitude ?? this.userLongitude,
       lastUpdated: lastUpdated ?? this.lastUpdated,
     );
   }
