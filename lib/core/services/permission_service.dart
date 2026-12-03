@@ -120,15 +120,14 @@ class PermissionService {
   Future<bool> requestNotificationPermission({BuildContext? context}) async {
     final androidPlugin = FlutterLocalNotificationsPlugin()
         .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin>();
+          AndroidFlutterLocalNotificationsPlugin
+        >();
 
     if (androidPlugin != null) {
       final granted = await androidPlugin.requestNotificationsPermission();
       if (granted == true) return true;
-
-      if (context != null &&
-          context.mounted &&
-          await Permission.notification.isPermanentlyDenied) {
+      final permanentlyDenied = await Permission.notification.isPermanentlyDenied;
+      if (context != null && context.mounted && permanentlyDenied) {
         await showPermanentlyDeniedDialog(
           context,
           permissionLabel: 'Notifikasi',
@@ -184,7 +183,9 @@ class PermissionService {
     if (!allowed) return const <XFile>[];
 
     try {
-      final files = await ImagePicker().pickMultiImage(imageQuality: imageQuality);
+      final files = await ImagePicker().pickMultiImage(
+        imageQuality: imageQuality,
+      );
       final result = <XFile>[];
       for (final file in files) {
         final compressed = await _compressAndValidate(file, onError: onError);
@@ -214,7 +215,8 @@ class PermissionService {
         ? file.path.substring(lastSeparator + 1)
         : file.path;
     final safeName = baseName.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
-    final targetPath = '$directory${separator}compressed_'
+    final targetPath =
+        '$directory${separator}compressed_'
         '${DateTime.now().microsecondsSinceEpoch}_$safeName';
 
     XFile result = file;
@@ -227,11 +229,7 @@ class PermissionService {
         quality: 80,
         format: CompressFormat.jpeg,
       );
-      result = XFile(
-        compressed.path,
-        name: file.name,
-        mimeType: 'image/jpeg',
-      );
+      result = XFile(compressed.path, name: file.name, mimeType: 'image/jpeg');
     } catch (_) {
       // Kompresi gagal: pakai file asli bila ukurannya masih aman.
       if (originalSize > maxImageBytes) result = file;

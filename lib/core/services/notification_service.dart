@@ -1,9 +1,12 @@
+import 'dart:convert';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../models/api_models.dart';
 import '../theme/theme.dart';
 
 /// Kategori bencana untuk simulasi notifikasi peringatan dini.
@@ -65,22 +68,29 @@ enum EarlyWarningCategory {
   final Color color;
 }
 
-/// Layanan notifikasi lokal untuk simulasi peringatan dini prioritas tinggi + DND bypass.
+/// Layanan notifikasi lokal untuk simulasi peringatan dini & alert area pantauan.
 class NotificationService {
+  NotificationService({FlutterSecureStorage? storage})
+      : _storage = storage ?? const FlutterSecureStorage();
+
   static const String _channelId = 'early_warning_alert_v1';
   static const String _channelName = 'Peringatan Dini Bencana';
   static const String _channelDescription =
-      'Notifikasi darurat prioritas tinggi untuk simulasi peringatan dini bencana.';
+      'Notifikasi darurat prioritas tinggi untuk peringatan dini dan area pantauan bencana.';
   static const String _soundResourceName = 'warning_alert_5seconds';
+  static const String _seenAlertIdsKey = 'seen_alert_ids';
+  static const int _maxStoredAlertIds = 200;
 
   static final Int64List _vibrationPattern =
       Int64List.fromList(<int>[0, 500, 200, 500, 200, 500]);
 
+  final FlutterSecureStorage _storage;
   final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
   final Map<EarlyWarningCategory, ByteArrayAndroidBitmap> _iconCache =
       <EarlyWarningCategory, ByteArrayAndroidBitmap>{};
 
+  Set<String>? _seenAlertIds;
   bool _initialized = false;
   bool _channelCreated = false;
 
@@ -95,8 +105,8 @@ class NotificationService {
     _initialized = true;
   }
 
-  /// Memastikan izin Do Not Disturb Policy Access diminta sebelum membuat channel.
-  Future<void> _ensureEarlyWarningChannel() async {
+  /// Memastikan channel peringatan dini dibuat (opsional meminta izin DND).
+  Future<void> _ensureEarlyWarningChannel({bool requestDndAccess = false}) async {
     await ensureInitialized();
     if (_channelCreated) return;
 
@@ -104,10 +114,12 @@ class NotificationService {
         AndroidFlutterLocalNotificationsPlugin>();
 
     if (androidPlugin != null) {
-      final hasDndAccess =
-          await androidPlugin.hasNotificationPolicyAccess() ?? false;
-      if (!hasDndAccess) {
-        await androidPlugin.requestNotificationPolicyAccess();
+      if (requestDndAccess) {
+        final hasDndAccess =
+            await androidPlugin.hasNotificationPolicyAccess() ?? false;
+        if (!hasDndAccess) {
+          await androidPlugin.requestNotificationPolicyAccess();
+        }
       }
 
       final channel = AndroidNotificationChannel(
@@ -182,7 +194,7 @@ class NotificationService {
 
   /// Memicu notifikasi lokal simulasi peringatan dini sesuai kategori bencana.
   Future<void> showDisasterEarlyWarning(EarlyWarningCategory category) async {
-    await _ensureEarlyWarningChannel();
+    await _ensureEarlyWarningChannel(requestDndAccess: true);
     final largeIcon = await _getCategoryBitmap(category);
 
     final androidDetails = AndroidNotificationDetails(
@@ -212,5 +224,121 @@ class NotificationService {
       body: category.notificationBody,
       notificationDetails: NotificationDetails(android: androidDetails),
     );
+  }
+
+  /// Menampilkan notifikasi lokal untuk alert area pantauan.
+  Future<void> show(
+    String title,
+    String message, {
+    String? alertId,
+  }) async {
+    await _ensureEarlyWarningChannel();
+
+    final androidPlugin = _plugin.resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin>();
+    if (androidPlugin != null) {
+      final enabled = await androidPlugin.areNotificationsEnabled() ?? true;
+      if (!enabled) return;
+    }
+
+    final notificationId = alertId != null && alertId.isNotEmpty
+        ? 2000 + (alertId.hashCode & 0x7fffffff) % 1000000
+        : DateTime.now().millisecondsSinceEpoch & 0x7fffffff;
+
+    final androidDetails = AndroidNotificationDetails(
+      _channelId,
+      _channelName,
+      channelDescription: _channelDescription,
+      importance: Importance.max,
+      priority: Priority.high,
+      channelBypassDnd: true,
+      playSound: true,
+      sound: const RawResourceAndroidNotificationSound(_soundResourceName),
+      enableVibration: true,
+      vibrationPattern: _vibrationPattern,
+      audioAttributesUsage: AudioAttributesUsage.alarm,
+      category: AndroidNotificationCategory.alarm,
+      color: AppColors.primary,
+      styleInformation: BigTextStyleInformation(
+        message,
+        contentTitle: title,
+      ),
+    );
+
+    await _plugin.show(
+      id: notificationId,
+      title: title,
+      body: message,
+      notificationDetails: NotificationDetails(android: androidDetails),
+    );
+  }
+
+  /// Membandingkan alert dengan ID yang sudah pernah dinotifikasi di secure storage,
+  /// lalu memicu notifikasi hanya untuk alert baru dan menyimpan ID-nya.
+  Future<void> notifyNewAlerts(List<AlertModel> alerts) async {
+    if (alerts.isEmpty) return;
+
+    final seenIds = await _loadSeenAlertIds();
+    final newAlerts = <AlertModel>[];
+
+    for (final alert in alerts) {
+      if (alert.id.isEmpty || alert.isRead || seenIds.contains(alert.id)) {
+        continue;
+      }
+      seenIds.add(alert.id);
+      newAlerts.add(alert);
+    }
+
+    if (newAlerts.isEmpty) return;
+
+    await _saveSeenAlertIds(seenIds);
+    for (final alert in newAlerts) {
+      await show(
+        alert.title,
+        alert.message,
+        alertId: alert.id,
+      );
+    }
+  }
+
+  Future<Set<String>> _loadSeenAlertIds() async {
+    final cached = _seenAlertIds;
+    if (cached != null) return cached;
+
+    try {
+      final raw = await _storage.read(key: _seenAlertIdsKey);
+      if (raw != null && raw.isNotEmpty) {
+        final decoded = jsonDecode(raw);
+        if (decoded is List) {
+          final loaded = decoded.whereType<String>().toSet();
+          _seenAlertIds = loaded;
+          return loaded;
+        }
+      }
+    } catch (_) {
+      // Abaikan data rusak pada storage, mulai ulang cache kosong.
+    }
+
+    final empty = <String>{};
+    _seenAlertIds = empty;
+    return empty;
+  }
+
+  Future<void> _saveSeenAlertIds(Set<String> ids) async {
+    final list = ids.toList();
+    final trimmed = list.length > _maxStoredAlertIds
+        ? list.sublist(list.length - _maxStoredAlertIds)
+        : list;
+    _seenAlertIds = trimmed.toSet();
+    await _storage.write(
+      key: _seenAlertIdsKey,
+      value: jsonEncode(trimmed),
+    );
+  }
+
+  /// Membersihkan notifikasi aktif & cache saat provider dibuang.
+  Future<void> dispose() async {
+    await _plugin.cancelAll();
+    _iconCache.clear();
   }
 }

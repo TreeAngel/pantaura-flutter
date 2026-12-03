@@ -83,6 +83,9 @@ class HomeNotifier extends AsyncNotifier<HomeData> {
     ).wait;
 
     final unreadCount = alerts.where((alert) => !alert.isRead).length;
+    if (isAuthenticated && alerts.isNotEmpty && ref.mounted) {
+      await ref.read(notificationServiceProvider).notifyNewAlerts(alerts);
+    }
 
     return HomeData(
       incidents: paginatedIncidents.data,

@@ -46,7 +46,9 @@ final permissionServiceProvider = Provider<PermissionService>((ref) {
 });
 
 final notificationServiceProvider = Provider<NotificationService>((ref) {
-  return NotificationService();
+  final service = NotificationService();
+  ref.onDispose(service.dispose);
+  return service;
 });
 
 final geocodingServiceProvider = Provider<GeocodingService>((ref) {

@@ -11,6 +11,7 @@ import '../../core/widgets/emergency_112_dialog.dart';
 import '../auth/auth_notifier.dart';
 import 'home_notifier.dart';
 import 'home_state.dart';
+import 'watch_area_notifier.dart';
 import 'widgets/home_alert_sheet.dart';
 import 'widgets/home_category_filter.dart';
 import 'widgets/home_emergency_banner.dart';
@@ -72,6 +73,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   Future<void> _showAlertsSheet() async {
+    await ref
+        .read(permissionServiceProvider)
+        .requestNotificationPermission();
+    if (!mounted) return;
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -97,8 +102,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     ref.listen<AuthState>(authNotifierProvider, (previous, next) {
       if (previous is! AuthAuthenticated && next is AuthAuthenticated) {
         ref.read(permissionServiceProvider).ensureAll();
+        ref.invalidate(watchAreaNotifierProvider);
       }
     });
+    ref.listen(watchAreaNotifierProvider, (_, _) {});
     final homeAsync = ref.watch(homeNotifierProvider);
     final authState = ref.watch(authNotifierProvider);
     final fetchedName = homeAsync.value?.currentUser?.name;

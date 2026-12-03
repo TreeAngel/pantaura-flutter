@@ -49,7 +49,7 @@ class HomeAlertSheet extends ConsumerWidget {
                     ),
                     const SizedBox(height: 4),
                     const Text(
-                      'Notifikasi tersedia di dalam aplikasi. Push notification eksternal belum tersedia.',
+                      'Notifikasi area pantauan diperbarui otomatis saat aplikasi aktif.',
                       style: AppTypography.caption,
                     ),
                     const SizedBox(height: AppSpacing.spaceMd),
