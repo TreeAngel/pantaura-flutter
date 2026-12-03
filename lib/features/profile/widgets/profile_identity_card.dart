@@ -23,12 +23,6 @@ class ProfileIdentityCard extends StatelessWidget {
     final rawEmail = user?.email ?? '';
     final name = rawName.trim().isEmpty ? 'Warga Pantaura' : rawName.trim();
     final email = rawEmail.trim().isEmpty ? 'Email belum tersedia' : rawEmail.trim();
-    final role = (user?.role ?? '').trim();
-    final roleLabel = role.isEmpty
-        ? 'Warga Terverifikasi'
-        : (role.toLowerCase() == 'citizen'
-            ? 'Warga Terverifikasi'
-            : role.replaceAll('_', ' ').toUpperCase());
 
     return Container(
       width: double.infinity,
@@ -88,51 +82,10 @@ class ProfileIdentityCard extends StatelessWidget {
                         ),
                       ],
                     ),
-                    // const SizedBox(height: AppSpacing.space2xs),
-                    // Row(
-                    //   children: [
-                    //     const Icon(Icons.location_on_outlined,
-                    //         size: 16, color: AppColors.primaryContainer),
-                    //     const SizedBox(width: AppSpacing.space2xs),
-                    //     Expanded(
-                    //       child: Text(
-                    //         'Alamat warga belum diisi',
-                    //         style: AppTypography.bodySm,
-                    //         overflow: TextOverflow.ellipsis,
-                    //       ),
-                    //     ),
-                    //   ],
-                    // ),
                   ],
                 ),
               ),
             ],
-          ),
-          const SizedBox(height: AppSpacing.spaceSm),
-          Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.spaceSm,
-              vertical: AppSpacing.space2xs,
-            ),
-            decoration: BoxDecoration(
-              color: AppColors.statusResolvedBg,
-              borderRadius: AppRadius.roundedFull,
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.verified_rounded,
-                    size: 14, color: AppColors.statusResolved),
-                const SizedBox(width: AppSpacing.space2xs),
-                Text(
-                  roleLabel,
-                  style: AppTypography.labelSm.copyWith(
-                    color: AppColors.statusResolved,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ],
-            ),
           ),
         ],
       ),

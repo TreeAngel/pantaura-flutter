@@ -285,12 +285,13 @@ class IncidentDetailModel extends IncidentSummaryModel {
     required super.statusLabel,
     super.reportsCount,
     super.confirmationsCount,
+    super.isConfirmed,
     super.verifiedAt,
     super.resolvedAt,
     super.createdAt,
     this.reports = const [],
     this.resolutions = const [],
-    this.statusHistories = const [],
+    this.statusHistories = const [], 
   });
 
   factory IncidentDetailModel.fromJson(Map<String, dynamic> json) {
@@ -308,6 +309,7 @@ class IncidentDetailModel extends IncidentSummaryModel {
       statusLabel: base.statusLabel,
       reportsCount: base.reportsCount,
       confirmationsCount: base.confirmationsCount,
+      isConfirmed: base.isConfirmed,
       verifiedAt: base.verifiedAt,
       resolvedAt: base.resolvedAt,
       createdAt: base.createdAt,

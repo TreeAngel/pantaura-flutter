@@ -99,7 +99,7 @@ lib/
    - Tangani error menggunakan `ApiException` terpusat agar pesan error backend selalu ramah pengguna.
    - Lampirkan token Sanctum secara otomatis via Dio interceptor.
 5. **Aksesibilitas (WCAG AAA)**:
-   - Target sentuh minimal 48dp (tombol utama 54-56dp ramah lansia).
+   - Target sentuh minimal 48dp (tombol utama 54-56dp).
    - Kontras warna teks dan latar belakang harus memenuhi rasio kontras tinggi sesuai panduan desain.
 6. **Media Pengambilan Foto/Video**:
    - Gunakan `image_picker` untuk mengambil foto/video dan untuk memilih media dari galeri.

@@ -285,7 +285,7 @@ class HomeIncidentCard extends StatelessWidget {
   }
 }
 
-/// Kartu penenang ramah lansia yang menampilkan info Posko Siaga / Safe Zone.
+/// Kartu yang menampilkan info Posko Siaga / Safe Zone.
 class SafeZoneReassuranceCard extends StatelessWidget {
   const SafeZoneReassuranceCard({super.key, required this.safeZones});
 

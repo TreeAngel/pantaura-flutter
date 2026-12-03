@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/models/api_models.dart';
 import '../../core/providers.dart';
 import 'history_state.dart';
 
@@ -13,34 +12,33 @@ class HistoryNotifier extends AsyncNotifier<HistoryData> {
       reports: page.data,
       currentPage: page.currentPage,
       lastPage: page.lastPage,
+      totalReports: page.total,
     );
   }
 
-  Future<void> loadMore() async {
+  Future<void> goToPage(int page) async {
     final current = state.value;
     if (current == null ||
         current.isLoadingMore ||
-        current.currentPage >= current.lastPage) {
+        page < 1 ||
+        page > current.lastPage ||
+        page == current.currentPage) {
       return;
     }
 
     state = AsyncData(current.copyWith(isLoadingMore: true));
     try {
-      final page = await ref
+      final result = await ref
           .read(reportServiceProvider)
-          .getMyReports(page: current.currentPage + 1);
+          .getMyReports(page: page);
       final latest = state.value;
       if (latest == null) return;
-      final existingIds = latest.reports.map((report) => report.id).toSet();
-      final merged = <ReportModel>[...latest.reports];
-      for (final report in page.data) {
-        if (!existingIds.contains(report.id)) merged.add(report);
-      }
       state = AsyncData(
         latest.copyWith(
-          reports: merged,
-          currentPage: page.currentPage,
-          lastPage: page.lastPage,
+          reports: result.data,
+          currentPage: result.currentPage,
+          lastPage: result.lastPage,
+          totalReports: result.total,
           isLoadingMore: false,
         ),
       );
@@ -63,6 +61,7 @@ class HistoryNotifier extends AsyncNotifier<HistoryData> {
           reports: page.data,
           currentPage: page.currentPage,
           lastPage: page.lastPage,
+          totalReports: page.total,
           isRefreshing: false,
         ),
       );
@@ -84,13 +83,11 @@ class HistoryNotifier extends AsyncNotifier<HistoryData> {
     final current = state.value;
     if (current == null) return;
     state = AsyncData(
-      current.copyWith(
-        statusFilter: filter,
-        clearStatusFilter: filter == null,
-      ),
+      current.copyWith(statusFilter: filter, clearStatusFilter: filter == null),
     );
   }
 }
 
-final historyProvider =
-    AsyncNotifierProvider<HistoryNotifier, HistoryData>(HistoryNotifier.new);
+final historyProvider = AsyncNotifierProvider<HistoryNotifier, HistoryData>(
+  HistoryNotifier.new,
+);

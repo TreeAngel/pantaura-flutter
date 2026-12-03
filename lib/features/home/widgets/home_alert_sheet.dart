@@ -19,63 +19,80 @@ class HomeAlertSheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final alertsAsync = ref.watch(watchAreaNotifierProvider);
 
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.margin,
-          AppSpacing.spaceMd,
-          AppSpacing.margin,
-          AppSpacing.margin,
-        ),
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * 0.72,
+      ),
+      child: SafeArea(
+        top: false,
         child: Column(
           mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Notifikasi Area Pantauan',
-              style: AppTypography.headlineMd.copyWith(
-                color: AppColors.textHeader,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 4),
-            const Text(
-              'Notifikasi tersedia di dalam aplikasi. Push notification eksternal belum tersedia.',
-              style: AppTypography.caption,
-            ),
-            const SizedBox(height: AppSpacing.spaceMd),
-            alertsAsync.when(
-              loading: () => const Padding(
-                padding: EdgeInsets.all(AppSpacing.spaceMd),
-                child: Center(
-                  child: CircularProgressIndicator(color: AppColors.primary),
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.margin,
+                  AppSpacing.space2xs,
+                  AppSpacing.margin,
+                  AppSpacing.margin,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Notifikasi Area Pantauan',
+                      style: AppTypography.headlineMd.copyWith(
+                        color: AppColors.textHeader,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    const Text(
+                      'Notifikasi tersedia di dalam aplikasi. Push notification eksternal belum tersedia.',
+                      style: AppTypography.caption,
+                    ),
+                    const SizedBox(height: AppSpacing.spaceMd),
+                    alertsAsync.when(
+                      loading: () => const Padding(
+                        padding: EdgeInsets.all(AppSpacing.spaceMd),
+                        child: Center(
+                          child: CircularProgressIndicator(
+                            color: AppColors.primary,
+                          ),
+                        ),
+                      ),
+                      error: (error, _) => _AlertMessage(
+                        message: error is ApiException
+                            ? error.message
+                            : 'Gagal memuat notifikasi. Coba lagi nanti.',
+                      ),
+                      data: (data) {
+                        if (data.alerts.isEmpty) {
+                          return const _AlertMessage(
+                            message:
+                                'Belum ada notifikasi untuk area pantauan Anda.',
+                          );
+                        }
+                        return Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            for (final alert in data.alerts) ...[
+                              HomeAlertTile(
+                                alert: alert,
+                                onTap: () => _handleTap(context, ref, alert),
+                              ),
+                              const SizedBox(height: AppSpacing.spaceXs),
+                            ],
+                          ],
+                        );
+                      },
+                    ),
+                  ],
                 ),
               ),
-              error: (error, _) => _AlertMessage(
-                message: error is ApiException
-                    ? error.message
-                    : 'Gagal memuat notifikasi. Coba lagi nanti.',
-              ),
-              data: (data) {
-                if (data.alerts.isEmpty) {
-                  return const _AlertMessage(
-                    message: 'Belum ada notifikasi untuk area pantauan Anda.',
-                  );
-                }
-                return Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    for (final alert in data.alerts) ...[
-                      HomeAlertTile(
-                        alert: alert,
-                        onTap: () => _handleTap(context, ref, alert),
-                      ),
-                      const SizedBox(height: AppSpacing.spaceXs),
-                    ],
-                  ],
-                );
-              },
             ),
+            const SizedBox(height: AppSpacing.spaceSm)
           ],
         ),
       ),

@@ -8,6 +8,7 @@ class HistoryData {
     this.reports = const [],
     this.currentPage = 1,
     this.lastPage = 1,
+    this.totalReports = 0,
     this.isLoadingMore = false,
     this.isRefreshing = false,
     this.activeTab = HistoryTab.report,
@@ -17,14 +18,13 @@ class HistoryData {
   final List<ReportModel> reports;
   final int currentPage;
   final int lastPage;
+  final int totalReports;
   final bool isLoadingMore;
   final bool isRefreshing;
   final HistoryTab activeTab;
   final String? statusFilter;
 
-  int get reportCount => reports
-      .where((report) => report.moderationStatus.toLowerCase() != 'resolution_submitted')
-      .length;
+  int get reportCount => totalReports;
 
   int get recoveryCount => reports
       .where((report) => report.moderationStatus.toLowerCase() == 'resolution_submitted')
@@ -56,6 +56,7 @@ class HistoryData {
     List<ReportModel>? reports,
     int? currentPage,
     int? lastPage,
+    int? totalReports,
     bool? isLoadingMore,
     bool? isRefreshing,
     HistoryTab? activeTab,
@@ -66,6 +67,7 @@ class HistoryData {
       reports: reports ?? this.reports,
       currentPage: currentPage ?? this.currentPage,
       lastPage: lastPage ?? this.lastPage,
+      totalReports: totalReports ?? this.totalReports,
       isLoadingMore: isLoadingMore ?? this.isLoadingMore,
       isRefreshing: isRefreshing ?? this.isRefreshing,
       activeTab: activeTab ?? this.activeTab,

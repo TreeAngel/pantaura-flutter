@@ -10,7 +10,6 @@ import '../../core/widgets/emergency_112_dialog.dart';
 import '../auth/auth_notifier.dart';
 import '../home/home_notifier.dart';
 import '../home/widgets/watch_area_sheet.dart';
-import 'widgets/accessibility_section.dart';
 import 'widgets/early_warning_sheet.dart';
 import 'widgets/help_section.dart';
 import 'widgets/logout_button.dart';
@@ -124,11 +123,6 @@ class ProfileScreen extends ConsumerWidget {
                   children: [
                     const SizedBox(height: AppSpacing.spaceMd),
                     ProfileIdentityCard(user: user),
-                    const SizedBox(height: AppSpacing.spaceMd),
-                    AccessibilitySection(
-                      onComingSoon: (label) =>
-                          _showComingSoon(context, label),
-                    ),
                     const SizedBox(height: AppSpacing.spaceMd),
                     SecuritySection(
                       activeWatchArea: activeWatchArea,

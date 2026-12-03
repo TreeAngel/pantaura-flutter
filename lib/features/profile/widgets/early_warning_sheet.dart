@@ -23,42 +23,6 @@ class EarlyWarningSimulationSheet extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.margin,
-                AppSpacing.spaceXs,
-                AppSpacing.spaceXs,
-                0,
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: GestureDetector(
-                      onTap: () => Navigator.of(context).pop(),
-                      behavior: HitTestBehavior.opaque,
-                      child: Container(
-                        height: 24,
-                        alignment: Alignment.center,
-                        child: Container(
-                          width: 48,
-                          height: 6,
-                          decoration: BoxDecoration(
-                            color: AppColors.outlineVariant,
-                            borderRadius: AppRadius.roundedFull,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close_rounded, size: 20),
-                    color: AppColors.onSurfaceVariant,
-                    tooltip: 'Tutup simulasi',
-                  ),
-                ],
-              ),
-            ),
             Flexible(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(

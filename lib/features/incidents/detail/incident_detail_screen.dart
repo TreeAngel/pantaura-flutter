@@ -32,7 +32,6 @@ class IncidentDetailScreen extends ConsumerStatefulWidget {
 }
 
 class _IncidentDetailScreenState extends ConsumerState<IncidentDetailScreen> {
-
   /// Buka halaman peta dengan mengoper koordinat insiden lewat query params.
   void _openMap(IncidentDetailModel incident) {
     final location = Uri(
@@ -44,10 +43,10 @@ class _IncidentDetailScreenState extends ConsumerState<IncidentDetailScreen> {
     ).toString();
     context.go(location);
   }
-  
+
   Future<void> _showEmergency112Dialog() => showEmergency112Dialog(context);
 
-  Future<void> _confirmIncident() async {
+  Future<void> _confirmIncident(bool isConfirmed) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
@@ -57,13 +56,16 @@ class _IncidentDetailScreenState extends ConsumerState<IncidentDetailScreen> {
           ),
           title: Row(
             children: [
-              const Icon(Icons.verified_user_rounded, color: AppColors.primary),
+              Icon(
+                Icons.verified_user_rounded,
+                color: isConfirmed ? AppColors.error : AppColors.primary,
+              ),
               const SizedBox(width: AppSpacing.spaceXs),
               Expanded(
                 child: Text(
-                  'Konfirmasi Insiden',
+                  isConfirmed ? 'Batalkan Konfirmasi' : 'Konfirmasi Insiden',
                   style: AppTypography.headlineSm.copyWith(
-                    color: AppColors.textHeader,
+                    color: isConfirmed ? AppColors.error : AppColors.textHeader,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -71,7 +73,9 @@ class _IncidentDetailScreenState extends ConsumerState<IncidentDetailScreen> {
             ],
           ),
           content: Text(
-            'Apakah Anda yakin ingin mengirim konfirmasi bahwa kejadian insiden ini benar terjadi di lokasi?',
+            isConfirmed
+                ? 'Apakah Anda yakin ingin membatalkan konfirmasi insiden ini?'
+                : 'Apakah Anda yakin ingin mengirim konfirmasi bahwa kejadian insiden ini benar terjadi di lokasi?',
             style: AppTypography.bodyMd,
           ),
           actions: [
@@ -82,10 +86,10 @@ class _IncidentDetailScreenState extends ConsumerState<IncidentDetailScreen> {
             ElevatedButton(
               onPressed: () => Navigator.of(dialogContext).pop(true),
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: AppColors.onPrimary,
+                backgroundColor: isConfirmed ? AppColors.error : AppColors.primary,
+                foregroundColor: isConfirmed ? AppColors.onError : AppColors.onPrimary,
               ),
-              child: const Text('Ya, Konfirmasi'),
+              child: Text(isConfirmed ? 'Ya, Batalkan' : 'Ya, Konfirmasi'),
             ),
           ],
         );
@@ -105,11 +109,14 @@ class _IncidentDetailScreenState extends ConsumerState<IncidentDetailScreen> {
       SnackBar(
         content: Text(
           success
-              ? 'Konfirmasi insiden berhasil dikirim.'
-              : 'Gagal mengirim konfirmasi insiden. Silakan coba lagi.',
+              ? (isConfirmed
+                  ? 'Konfirmasi insiden berhasil dibatalkan.'
+                  : 'Konfirmasi insiden berhasil dikirim.')
+              : (isConfirmed
+                  ? 'Gagal membatalkan konfirmasi. Silakan coba lagi.'
+                  : 'Gagal mengirim konfirmasi insiden. Silakan coba lagi.'),
         ),
-        backgroundColor:
-            success ? AppColors.statusResolved : AppColors.error,
+        backgroundColor: success ? AppColors.statusResolved : AppColors.error,
       ),
     );
   }
@@ -141,7 +148,7 @@ class _IncidentDetailScreenState extends ConsumerState<IncidentDetailScreen> {
           onShowMoreMedia: () => ref
               .read(incidentDetailProvider(widget.incidentId).notifier)
               .showMoreMedia(),
-          onToggleConfirm: _confirmIncident,
+          onToggleConfirm: () => _confirmIncident(data.incident.isConfirmed),
           onOpenMap: () => _openMap(data.incident),
           onAddReport: () => context.push(
             AppRoutes.incidentAddReport(data.incident.id),
@@ -325,6 +332,7 @@ class _DetailBody extends StatelessWidget {
                     const SizedBox(height: AppSpacing.spaceMd),
                     _IncidentConfirmSection(
                       isLoading: data.isConfirmLoading,
+                      isConfirmed: data.incident.isConfirmed,
                       onConfirm: onToggleConfirm,
                     ),
                   ],
@@ -348,14 +356,22 @@ class _DetailBody extends StatelessWidget {
 class _IncidentConfirmSection extends StatelessWidget {
   const _IncidentConfirmSection({
     required this.isLoading,
+    required this.isConfirmed,
     required this.onConfirm,
   });
 
   final bool isLoading;
+  final bool isConfirmed;
   final VoidCallback onConfirm;
 
   @override
   Widget build(BuildContext context) {
+    final bgColor = isConfirmed ? AppColors.error : AppColors.surfaceTintIce;
+    final fgColor = isConfirmed ? AppColors.onError : AppColors.primary;
+    final labelText = isConfirmed
+        ? (isLoading ? 'Membatalkan Konfirmasi...' : 'Batalkan Konfirmasi')
+        : (isLoading ? 'Mengirim Konfirmasi...' : 'Konfirmasi Insiden');
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.margin),
       child: SizedBox(
@@ -364,25 +380,29 @@ class _IncidentConfirmSection extends StatelessWidget {
         child: FilledButton.tonalIcon(
           onPressed: isLoading ? null : onConfirm,
           style: FilledButton.styleFrom(
-            backgroundColor: AppColors.surfaceTintIce,
-            foregroundColor: AppColors.primary,
+            backgroundColor: bgColor,
+            foregroundColor: fgColor,
             shape: const RoundedRectangleBorder(
               borderRadius: AppRadius.roundedMd,
             ),
           ),
           icon: isLoading
-              ? const SizedBox(
+              ? SizedBox(
                   width: 18,
                   height: 18,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    color: AppColors.primary,
+                    color: fgColor,
                   ),
                 )
-              : const Icon(Icons.thumb_up_alt_outlined),
+              : Icon(
+                  isConfirmed
+                      ? Icons.cancel_rounded
+                      : Icons.thumb_up_alt_outlined,
+                ),
           label: Text(
-            isLoading ? 'Mengirim Konfirmasi...' : 'Konfirmasi Insiden',
-            style: AppTypography.labelLg.copyWith(color: AppColors.primary),
+            labelText,
+            style: AppTypography.labelLg.copyWith(color: fgColor),
           ),
         ),
       ),

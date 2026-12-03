@@ -477,12 +477,6 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                Text(
-                  'Ramah Lansia & Disabilitas',
-                  style: AppTypography.caption.copyWith(
-                    color: const Color(0xFFD2ECF9).withValues(alpha: 0.8),
-                  ),
-                ),
               ],
             ),
           ],

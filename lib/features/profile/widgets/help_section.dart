@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/theme/theme.dart';
-import 'accessibility_section.dart';
+import 'profile_card.dart';
 
 const String _bnpbGuideUrl =
     'https://www.bnpb.go.id/storage/app/media/Buku%20BNPB/Buku%20Saku%20Bencana%20BNPB.pdf';
@@ -47,22 +47,6 @@ class HelpSection extends StatelessWidget {
           highlighted: true,
           onTap: onEmergencyCall,
         ),
-        // const SizedBox(height: AppSpacing.space2xs),
-        // _MenuTile(
-        //   icon: Icons.privacy_tip_outlined,
-        //   title: 'Kebijakan Privasi',
-        //   subtitle: 'Pengelolaan data pribadi warga',
-        //   highlighted: false,
-        //   onTap: () => onComingSoon('Kebijakan Privasi'),
-        // ),
-        // const SizedBox(height: AppSpacing.space2xs),
-        // _MenuTile(
-        //   icon: Icons.info_outline_rounded,
-        //   title: 'Versi Aplikasi',
-        //   subtitle: 'Pantaura 0.1.0',
-        //   highlighted: false,
-        //   onTap: () => onComingSoon('Versi Aplikasi'),
-        // ),
       ],
     );
   }

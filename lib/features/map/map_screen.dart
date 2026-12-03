@@ -34,8 +34,49 @@ class _MapScreenState extends ConsumerState<MapScreen> {
     super.dispose();
   }
 
-  void _onSafeZoneTap(SafeZoneModel zone) {
+  Future<void> _onSafeZoneTap(SafeZoneModel zone) async {
     ref.read(mapProvider.notifier).selectSafeZone(zone);
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surfaceCard,
+      shape: const RoundedRectangleBorder(
+        borderRadius: AppRadius.bottomSheet,
+      ),
+      builder: (sheetContext) => SafeZonePreviewSheet(
+        safeZone: zone,
+        userPosition: ref.read(mapProvider).value?.userPosition,
+        onClose: () => Navigator.of(sheetContext).pop(),
+      ),
+    );
+    if (!mounted) return;
+    ref.read(mapProvider.notifier).clearSelection();
+  }
+
+  Future<void> _onIncidentTap(String incidentId) async {
+    ref.read(mapProvider.notifier).selectIncident(incidentId);
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surfaceCard,
+      shape: const RoundedRectangleBorder(
+        borderRadius: AppRadius.bottomSheet,
+      ),
+      builder: (sheetContext) => Consumer(
+        builder: (_, sheetRef, _) {
+          final currentData =
+              sheetRef.watch(mapProvider).value ?? const MapData();
+          return IncidentPreviewSheet(
+            detail: currentData.selectedDetail,
+            isLoading: currentData.isDetailLoading,
+            userPosition: currentData.userPosition,
+            onClose: () => Navigator.of(sheetContext).pop(),
+          );
+        },
+      ),
+    );
+    if (!mounted) return;
+    ref.read(mapProvider.notifier).clearSelection();
   }
 
   void _zoomBy(double delta) {
@@ -104,8 +145,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
           width: 80,
           height: 80,
           child: GestureDetector(
-            onTap: () =>
-                ref.read(mapProvider.notifier).selectIncident(incident.id),
+            onTap: () => _onIncidentTap(incident.id),
             child: Center(
               child: IncidentPin(
                 disasterType: incident.disasterType,
@@ -140,8 +180,6 @@ class _MapScreenState extends ConsumerState<MapScreen> {
   Widget build(BuildContext context) {
     final mapAsync = ref.watch(mapProvider);
     final data = mapAsync.value ?? const MapData();
-    final selectedDetail = data.selectedDetail;
-    final selectedSafeZone = data.selectedSafeZone;
 
     return Scaffold(
       backgroundColor: AppColors.surfaceCanvas,
@@ -226,29 +264,6 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                 onLocate: _locate,
               ),
             ),
-            if (selectedDetail != null || data.isDetailLoading)
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 0,
-                child: IncidentPreviewSheet(
-                  detail: selectedDetail,
-                  isLoading: data.isDetailLoading,
-                  userPosition: data.userPosition,
-                  onClose: ref.read(mapProvider.notifier).clearSelection,
-                ),
-              )
-            else if (selectedSafeZone != null)
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 0,
-                child: SafeZonePreviewSheet(
-                  safeZone: selectedSafeZone,
-                  userPosition: data.userPosition,
-                  onClose: ref.read(mapProvider.notifier).clearSelection,
-                ),
-              ),
             if (mapAsync.isLoading)
               const Positioned.fill(
                 child: Center(

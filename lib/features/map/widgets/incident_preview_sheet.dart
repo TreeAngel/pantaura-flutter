@@ -32,83 +32,36 @@ class IncidentPreviewSheet extends StatelessWidget {
       constraints: BoxConstraints(
         maxHeight: MediaQuery.sizeOf(context).height * 0.46,
       ),
-      child: Container(
-        width: double.infinity,
-        decoration: BoxDecoration(
-          color: AppColors.surfaceCard,
-          borderRadius: const BorderRadius.only(
-            topLeft: Radius.circular(AppRadius.xl),
-            topRight: Radius.circular(AppRadius.xl),
-          ),
-          boxShadow: AppShadows.level4,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Padding(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(
+            child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.margin,
-                AppSpacing.spaceXs,
-                AppSpacing.spaceXs,
-                0,
+                AppSpacing.space2xs,
+                AppSpacing.margin,
+                AppSpacing.spaceMd,
               ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: GestureDetector(
-                      onTap: onClose,
-                      behavior: HitTestBehavior.opaque,
-                      child: Container(
-                        height: 24,
-                        alignment: Alignment.center,
-                        child: Container(
-                          width: 48,
-                          height: 6,
-                          decoration: BoxDecoration(
-                            color: AppColors.outlineVariant,
-                            borderRadius: AppRadius.roundedFull,
-                          ),
+              child: isLoading || incident == null
+                  ? const Padding(
+                      padding: EdgeInsets.all(AppSpacing.spaceLg),
+                      child: Center(
+                        child: CircularProgressIndicator(
+                          color: AppColors.primary,
                         ),
                       ),
+                    )
+                  : _SheetContent(
+                      incident: incident,
+                      userPosition: userPosition,
+                      onOpenDetail: () => context
+                          .push(AppRoutes.incidentDetail(incident.id)),
                     ),
-                  ),
-                  IconButton(
-                    onPressed: onClose,
-                    icon: const Icon(Icons.close_rounded, size: 20),
-                    color: AppColors.onSurfaceVariant,
-                    tooltip: 'Tutup pratinjau',
-                  ),
-                ],
-              ),
             ),
-            Flexible(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.margin,
-                  AppSpacing.space2xs,
-                  AppSpacing.margin,
-                  AppSpacing.spaceMd,
-                ),
-                child: isLoading || incident == null
-                    ? const Padding(
-                        padding: EdgeInsets.all(AppSpacing.spaceLg),
-                        child: Center(
-                          child: CircularProgressIndicator(
-                            color: AppColors.primary,
-                          ),
-                        ),
-                      )
-                    : _SheetContent(
-                        incident: incident,
-                        userPosition: userPosition,
-                        onOpenDetail: () => context
-                            .push(AppRoutes.incidentDetail(incident.id)),
-                      ),
-              ),
-            ),
-            const SizedBox(height: AppSpacing.spaceSm),
-          ],
-        ),
+          ),
+          const SizedBox(height: AppSpacing.spaceSm),
+        ],
       ),
     );
   }

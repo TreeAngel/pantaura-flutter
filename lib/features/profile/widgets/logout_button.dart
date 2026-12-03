@@ -34,22 +34,6 @@ class LogoutButton extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(height: AppSpacing.spaceXs),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(Icons.cloud_done_rounded,
-                size: 16, color: AppColors.statusResolved),
-            const SizedBox(width: AppSpacing.space2xs),
-            Flexible(
-              child: Text(
-                'Seluruh data laporan & riwayat bencana Anda tersimpan aman di server BPBD.',
-                textAlign: TextAlign.center,
-                style: AppTypography.caption,
-              ),
-            ),
-          ],
-        ),
       ],
     );
   }

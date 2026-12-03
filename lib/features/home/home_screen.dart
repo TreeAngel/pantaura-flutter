@@ -58,6 +58,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Future<void> _showWatchAreaSheet(HomeData data) async {
     await showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
       backgroundColor: AppColors.surfaceCard,
       shape: const RoundedRectangleBorder(
         borderRadius: AppRadius.bottomSheet,
@@ -73,6 +74,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Future<void> _showAlertsSheet() async {
     await showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
       backgroundColor: AppColors.surfaceCard,
       shape: const RoundedRectangleBorder(
         borderRadius: AppRadius.bottomSheet,

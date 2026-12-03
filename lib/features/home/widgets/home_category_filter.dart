@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+
 import '../../../core/theme/theme.dart';
 import '../home_state.dart';
 
@@ -53,10 +54,14 @@ class HomeCategoryFilterBar extends StatelessWidget {
         ),
         const SizedBox(height: AppSpacing.spaceXs),
         SizedBox(
-          height: AppSpacing.minTouchTarget,
+          height: AppSpacing.minTouchTarget + 8,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.margin),
+            clipBehavior: Clip.none,
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.margin,
+              vertical: 4,
+            ),
             itemCount: DisasterCategoryFilter.values.length,
             separatorBuilder: (_, _) =>
                 const SizedBox(width: AppSpacing.spaceXs),
@@ -64,7 +69,6 @@ class HomeCategoryFilterBar extends StatelessWidget {
               final category = DisasterCategoryFilter.values[index];
               final isSelected = category == selectedCategory;
               final count = categoryCounts[category] ?? 0;
-
               return Material(
                 color: isSelected ? AppColors.primary : AppColors.surfaceCard,
                 borderRadius: AppRadius.roundedFull,

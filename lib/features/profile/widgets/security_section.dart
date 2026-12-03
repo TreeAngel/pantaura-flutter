@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/models/api_models.dart';
 import '../../../core/theme/theme.dart';
-import 'accessibility_section.dart';
+import 'profile_card.dart';
 
 /// Menu pengaturan & keamanan — Radius Pantau Siaga terhubung ke WatchAreaSheet.
 class SecuritySection extends StatelessWidget {
@@ -42,13 +42,6 @@ class SecuritySection extends StatelessWidget {
           subtitle: 'Alarm kencang & getar aktif',
           onTap: onEarlyWarningTap,
         ),
-        // const SizedBox(height: AppSpacing.space2xs),
-        // _MenuTile(
-        //   icon: Icons.lock_outline_rounded,
-        //   title: 'Keamanan & Kata Sandi',
-        //   subtitle: 'Kelola akses akun',
-        //   onTap: () => onComingSoon('Keamanan & Kata Sandi'),
-        // ),
       ],
     );
   }
