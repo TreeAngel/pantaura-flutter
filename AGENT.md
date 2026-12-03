@@ -16,6 +16,14 @@ Panduan kerja, standar arsitektur, tech stack, dan instruksi khusus pengembangan
   - Selalu sinkronkan dan jadikan desain dari project Stitch **"Pantaura Flutter"** (`projects/13707441510623217137`) serta [DESIGN.md] sebagai acuan visual utama (WCAG AAA, Elder-Friendly, touch target min 48-56px).
 * **Routing Menggunakan go_router**:
   - Untuk routing project flutter selalu gunakan dependensi (`go_router`).
+* **Struktur Widget & Modal Sheet**:
+  - Ekstrak komponen UI sebagai class widget terpisah (`StatelessWidget` / `StatefulWidget`), hindari helper method yang mengembalikan `Widget`, dan gunakan `const` sebisa mungkin.
+  - Gunakan `showModalBottomSheet` dengan base layout `ConstrainedBox(maxHeight: ...)` + `Flexible(child: SingleChildScrollView(...))` + `SafeArea(top: false)` agar responsif dan bebas overflow.
+* **Anti Memory-Leak, Async Safety & Verifikasi**:
+  - Wajib membersihkan `Timer`, `AppLifecycleListener`, dan controller pada `ref.onDispose` / `dispose()`.
+  - Selalu cek `mounted` / `ref.mounted` setelah `await` sebelum memperbarui state atau mengakses `BuildContext`.
+  - Jangan meminta izin perangkat di dalam `build()`; minta izin sebelum aksi pengguna.
+  - Verifikasi perubahan kode menggunakan `analyze_files` (`flutter_dart-mcp-server`) hingga bebas error.
 
 ---
 
@@ -24,11 +32,14 @@ Panduan kerja, standar arsitektur, tech stack, dan instruksi khusus pengembangan
 * **Platform**: Flutter (Mobile Android & iOS)
 * **SDK Constraint**: Dart `^3.14.0` / Flutter SDK
 * **Gradle & Build Toolchain Android**:
+  - **Android SDK**: `compileSdk = 37`, `minSdk = 26`, `coreLibraryDesugaringEnabled = true` (`com.android.tools:desugar_jdk_libs:2.1.4`).
   - **Gradle Version**: `9.5.0` (dikonfigurasi pada `gradle-wrapper.properties`)
   - **Android Gradle Plugin (AGP)**: `9.3.1` (dikonfigurasi pada `settings.gradle.kts`)
   - **Kotlin Version**: `2.4.20`
   - **CMake SDK**: `3.22.1` (diperlukan oleh paket FFI/JNI)
   - **Incremental Build**: `kotlin.incremental=false` di `gradle.properties` (untuk menghindari file-lock cache bug `.tab` di Windows).
+* **Aset Aplikasi (`pubspec.yaml`)**:
+  - `assets/images/` & `assets/sounds/` (termasuk `warning-alert-5seconds.mp3` dan raw resource Android `res/raw/warning_alert_5seconds.mp3`).
 
 ---
 
@@ -38,8 +49,9 @@ Panduan kerja, standar arsitektur, tech stack, dan instruksi khusus pengembangan
 * `flutter_riverpod: ^3.5.0` — State management modern (Notifier / AsyncNotifier).
 * `riverpod_lint: ^3.2.0` — Linter khusus Riverpod untuk menjaga best practice.
 
-### **Networking & API**
+### **Networking, Storage & API**
 * `dio: ^5.11.1` — HTTP Client dengan interceptor untuk token auth, header JSON, dan custom exception mapping.
+* `flutter_secure_storage: ^11.2.0` — Penyimpanan aman untuk token autentikasi Sanctum dan daftar ID alert yang sudah dinotifikasi (`seen_alert_ids`).
 * **Base URL Production**: `https://pantaura.mizaru.my.id/api/v1`
 * **Dokumentasi API Lengkap**: Tertera pada [API.md].
 
@@ -49,12 +61,21 @@ Panduan kerja, standar arsitektur, tech stack, dan instruksi khusus pengembangan
 * `material_ui: ^1.11.1` — Komponen UI Material.
 * `flutter_svg: ^2.5.0` — Rendering aset ikon & ilustrasi SVG.
 
+### **Notifications, Permissions & Utilities**
+* `flutter_local_notifications: ^23.0.4` — Notifikasi lokal prioritas tinggi (simulasi peringatan dini & alert area pantauan, DND bypass, suara `warning_alert_5seconds`, vibrasi).
+* `permission_handler: ^13.0.2` — Pemeriksaan dan permintaan izin perangkat (lokasi, kamera, galeri, fallback notifikasi).
+* `url_launcher: ^6.3.3` — Peluncuran tautan eksternal dan panggilan darurat (112).
+
 ### **Device, Maps & Hardware**
 * `flutter_map: ^8.3.2` — Visualisasi peta OpenStreetMap & peta interaktif.
 * `latlong2: ^0.10.1` — Konversi koordinat & geometry untuk peta.
 * `geolocator: ^14.1.2` — Deteksi koordinat GPS pengguna untuk laporan darurat & geofencing.
+* `geocoding: ^5.0.1` — Reverse geocoding koordinat menjadi alamat.
 * `image_picker: ^1.2.4` — Pengambilan foto & video bukti laporan insiden / resolusi bencana.
 * `flutter_image_compress_lite: ^3.0.1` — Kompresi gambar sebelum upload laporan/resolusi.
+
+### **Dev Dependencies**
+* `flutter_lints: ^6.0.0` — Aturan lint standar Flutter.
 
 ---
 
@@ -65,20 +86,23 @@ Menerapkan layered architecture berbasis fitur (*Feature-First*):
 ```
 lib/
 ├── core/
-│   ├── models/           # Objek data model & serialisasi JSON (User, Incident, Report, dll.)
+│   ├── models/           # Objek data model & serialisasi JSON (User, Incident, Report, Alert, WatchArea, dll.)
 │   ├── network/          # ApiClient (Dio), ApiConfig, ApiException
-│   ├── services/         # Layer komunikasi HTTP per modul (AuthService, IncidentService, dll.)
+│   ├── routing/          # Konfigurasi GoRouter & definisi rute (AppRouter, AppRoutes)
+│   ├── services/         # Layer komunikasi & layanan perangkat (Auth, Incident, Report, WatchArea, Notification, Permission, Geocoding)
 │   ├── theme/            # Token desain (AppColors, AppTypography, AppSpacing, AppTheme)
 │   ├── utils/            # Helper & validator (AuthValidators, Formatters)
-│   ├── widgets/          # Komponen global reusable (AppButton, IncidentStatusChip)
+│   ├── widgets/          # Komponen global reusable (AppButton, IncidentStatusChip, dll.)
 │   └── providers.dart    # Dependency Injection Riverpod untuk service & client
 ├── features/
-│   ├── splash/           # Splash screen dengan simulasi live sensor check
 │   ├── auth/             # Login, Registrasi, AuthNotifier, AuthState
-│   ├── incidents/        # Daftar bencana, detail insiden, peta bencana
-│   ├── reports/          # Form buat laporan & riwayat laporan
-│   ├── resolutions/      # Pengajuan bukti penanganan/pemulihan bencana
-│   └── safe_zones/       # Daftar titik evakuasi dan posko siaga
+│   ├── history/          # Riwayat laporan warga, filter tab, dan pagination bernomor
+│   ├── home/             # Beranda warga, ringkasan status, filter kategori, watch area, alert polling
+│   ├── incidents/        # Detail insiden, konfirmasi warga (is_confirmed), pengajuan pemulihan
+│   ├── map/              # Peta interaktif sebaran bencana & preview sheet
+│   ├── profile/          # Profil pengguna, menu area pantauan, simulasi peringatan dini
+│   ├── reports/          # Form buat laporan bencana baru
+│   └── splash/           # Splash screen dengan pengecekan sesi & startup check
 └── main.dart             # Entry point aplikasi & ProviderScope
 ```
 
@@ -101,7 +125,15 @@ lib/
 5. **Aksesibilitas (WCAG AAA)**:
    - Target sentuh minimal 48dp (tombol utama 54-56dp).
    - Kontras warna teks dan latar belakang harus memenuhi rasio kontras tinggi sesuai panduan desain.
-6. **Media Pengambilan Foto/Video**:
+6. **Notifikasi Lokal & Polling Alert**:
+   - `NotificationService` dikelola sebagai singleton melalui `notificationServiceProvider` dengan pembersihan di `ref.onDispose`.
+   - Polling alert aktif (`WatchAreaNotifier`) berjalan setiap 45 detik hanya saat aplikasi berada di foreground (`AppLifecycleListener`), berhenti saat `paused`/`detached`, dan melakukan guard `_isFetching` agar `Timer` dan `onResume` tidak melakukan fetch bersamaan.
+   - ID alert yang sudah dinotifikasi disimpan persisten di `flutter_secure_storage` (didukung cache `Set<String>` di memori) agar tidak terjadi notifikasi ganda saat aplikasi dibuka ulang.
+   - Tangani `ApiException` pada polling dengan logging tanpa mematikan timer.
+7. **API Filtering & Pagination**:
+   - Filter status `resolved` memanggil query `status=resolved` secara spesifik pada endpoint `/incidents` dan `/incidents/map`.
+   - Ringkasan jumlah status/kategori menggunakan metadata `status_counts` dan `meta.total` dari API, dengan navigasi pagination bernomor (`goToPage`).
+8. **Media Pengambilan Foto/Video**:
    - Gunakan `image_picker` untuk mengambil foto/video dan untuk memilih media dari galeri.
    - Gunakan `flutter_image_compress_lite` untuk kompresi gambar sebelum upload.
    - Saat pengambilan media menggunakan dengan camera, pastikan untuk menggunakan resolusi yang optimal untuk upload.
@@ -109,7 +141,7 @@ lib/
    - Handling MainActivity destruction (`image_picker`)
 When under high memory pressure the Android system may kill the MainActivity of the application using the image_picker. On Android the image_picker makes use of the default Intent.ACTION_GET_CONTENT or MediaStore.ACTION_IMAGE_CAPTURE intents. This means that while the intent is executing the source application is moved to the background and becomes eligible for cleanup when the system is low on memory. When the intent finishes executing, Android will restart the application. Since the data is never returned to the original call use the ImagePicker.retrieveLostData() method to retrieve the lost data. For example:
 
-```python
+```dart
 Future<void> getLostData() async {
   final picker = ImagePicker();
   final LostDataResponse response = await picker.retrieveLostData();
