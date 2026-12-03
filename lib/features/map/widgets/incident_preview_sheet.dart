@@ -106,6 +106,7 @@ class IncidentPreviewSheet extends StatelessWidget {
                       ),
               ),
             ),
+            const SizedBox(height: AppSpacing.spaceSm),
           ],
         ),
       ),

@@ -14,19 +14,34 @@ enum DisasterCategoryFilter {
   final String label;
 }
 
+/// Filter status bencana untuk tombol ringkasan status di Beranda.
+enum IncidentStatusFilter {
+  all(null, 'Semua'),
+  verified('verified', 'Aktif'),
+  inProcess('unverified', 'Proses'),
+  resolved('resolved', 'Pulih');
+
+  const IncidentStatusFilter(this.apiValue, this.label);
+
+  final String? apiValue;
+  final String label;
+}
+
 /// Ringkasan jumlah insiden berdasarkan status siklus hidupnya.
 class IncidentStatusCounts {
   const IncidentStatusCounts({
+    this.all = 0,
     this.verified = 0,
     this.inProcess = 0,
     this.resolved = 0,
   });
 
+  final int all;
   final int verified;
   final int inProcess;
   final int resolved;
 
-  int get total => verified + inProcess + resolved;
+  int get total => all > 0 ? all : (verified + inProcess + resolved);
 }
 
 /// State immutable untuk halaman Beranda Warga.
@@ -38,7 +53,9 @@ class HomeData {
     required this.watchAreas,
     this.currentUser,
     this.activeWatchArea,
+    this.apiStatusCounts,
     this.selectedCategory = DisasterCategoryFilter.all,
+    this.selectedStatus = IncidentStatusFilter.all,
     this.unreadAlertsCount = 0,
     this.currentPage = 1,
     this.lastPage = 1,
@@ -53,7 +70,9 @@ class HomeData {
   final List<WatchAreaModel> watchAreas;
   final UserModel? currentUser;
   final WatchAreaModel? activeWatchArea;
+  final StatusCountsModel? apiStatusCounts;
   final DisasterCategoryFilter selectedCategory;
+  final IncidentStatusFilter selectedStatus;
   final int unreadAlertsCount;
   final int currentPage;
   final int lastPage;
@@ -64,6 +83,16 @@ class HomeData {
   bool get hasMore => currentPage < lastPage;
 
   IncidentStatusCounts get statusCounts {
+    final counts = apiStatusCounts;
+    if (counts != null) {
+      return IncidentStatusCounts(
+        all: counts.all,
+        verified: counts.verified,
+        inProcess: counts.inProcess,
+        resolved: counts.resolved,
+      );
+    }
+
     var verified = 0;
     var inProcess = 0;
     var resolved = 0;
@@ -80,6 +109,7 @@ class HomeData {
     }
 
     return IncidentStatusCounts(
+      all: allIncidentsForSummary.length,
       verified: verified,
       inProcess: inProcess,
       resolved: resolved,
@@ -122,7 +152,10 @@ class HomeData {
     UserModel? currentUser,
     WatchAreaModel? activeWatchArea,
     bool clearActiveWatchArea = false,
+    StatusCountsModel? apiStatusCounts,
+    bool clearApiStatusCounts = false,
     DisasterCategoryFilter? selectedCategory,
+    IncidentStatusFilter? selectedStatus,
     int? unreadAlertsCount,
     int? currentPage,
     int? lastPage,
@@ -140,7 +173,11 @@ class HomeData {
       activeWatchArea: clearActiveWatchArea
           ? null
           : (activeWatchArea ?? this.activeWatchArea),
+      apiStatusCounts: clearApiStatusCounts
+          ? null
+          : (apiStatusCounts ?? this.apiStatusCounts),
       selectedCategory: selectedCategory ?? this.selectedCategory,
+      selectedStatus: selectedStatus ?? this.selectedStatus,
       unreadAlertsCount: unreadAlertsCount ?? this.unreadAlertsCount,
       currentPage: currentPage ?? this.currentPage,
       lastPage: lastPage ?? this.lastPage,

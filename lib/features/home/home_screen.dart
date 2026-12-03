@@ -164,6 +164,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     HomeStatusSummaryStrip(
                       counts: data.statusCounts,
                       lastUpdated: data.lastUpdated,
+                      selectedStatus: data.selectedStatus,
+                      onStatusSelected: (status) => ref
+                          .read(homeNotifierProvider.notifier)
+                          .selectStatus(status),
                     ),
                   ],
                 ),

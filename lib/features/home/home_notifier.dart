@@ -15,6 +15,7 @@ class HomeNotifier extends AsyncNotifier<HomeData> {
 
   Future<HomeData> _fetchInitialData({
     DisasterCategoryFilter category = DisasterCategoryFilter.all,
+    IncidentStatusFilter status = IncidentStatusFilter.all,
     WatchAreaModel? activeWatchArea,
   }) async {
     final incidentService = ref.read(incidentServiceProvider);
@@ -46,14 +47,15 @@ class HomeNotifier extends AsyncNotifier<HomeData> {
             )
             .then(
               (list) => PaginatedList<IncidentSummaryModel>(
-                data: list,
+                data: _filterNearbyByStatus(list, status),
                 currentPage: 1,
                 lastPage: 1,
                 total: list.length,
               ),
             )
-        : incidentService.getIncidents(
-            type: category.apiValue,
+        : _fetchIncidentsForFilter(
+            category: category,
+            status: status,
             page: 1,
           );
 
@@ -89,7 +91,9 @@ class HomeNotifier extends AsyncNotifier<HomeData> {
       watchAreas: watchAreas,
       currentUser: currentUser,
       activeWatchArea: activeWatchArea,
+      apiStatusCounts: paginatedIncidents.statusCounts,
       selectedCategory: category,
+      selectedStatus: status,
       unreadAlertsCount: unreadCount,
       currentPage: paginatedIncidents.currentPage,
       lastPage: paginatedIncidents.lastPage,
@@ -124,6 +128,76 @@ class HomeNotifier extends AsyncNotifier<HomeData> {
     }
   }
 
+  Future<PaginatedList<IncidentSummaryModel>> _fetchIncidentsForFilter({
+    required DisasterCategoryFilter category,
+    required IncidentStatusFilter status,
+    required int page,
+  }) async {
+    final incidentService = ref.read(incidentServiceProvider);
+    if (status == IncidentStatusFilter.inProcess) {
+      final (unverified, resolutionSubmitted) = await (
+        incidentService.getIncidents(
+          status: 'unverified',
+          type: category.apiValue,
+          page: page,
+        ),
+        incidentService.getIncidents(
+          status: 'resolution_submitted',
+          type: category.apiValue,
+          page: page,
+        ),
+      ).wait;
+
+      final byId = <String, IncidentSummaryModel>{
+        for (final item in resolutionSubmitted.data) item.id: item,
+        for (final item in unverified.data) item.id: item,
+      };
+      final merged = byId.values.toList()
+        ..sort((a, b) {
+          final ta = a.createdAt ?? DateTime(0);
+          final tb = b.createdAt ?? DateTime(0);
+          return tb.compareTo(ta);
+        });
+
+      return PaginatedList<IncidentSummaryModel>(
+        data: merged,
+        currentPage: unverified.currentPage,
+        lastPage: unverified.lastPage > resolutionSubmitted.lastPage
+            ? unverified.lastPage
+            : resolutionSubmitted.lastPage,
+        total: unverified.total + resolutionSubmitted.total,
+        statusCounts:
+            unverified.statusCounts ?? resolutionSubmitted.statusCounts,
+      );
+    }
+
+    return incidentService.getIncidents(
+      status: status.apiValue,
+      type: category.apiValue,
+      page: page,
+    );
+  }
+
+  List<IncidentSummaryModel> _filterNearbyByStatus(
+    List<IncidentSummaryModel> list,
+    IncidentStatusFilter status,
+  ) {
+    return switch (status) {
+      IncidentStatusFilter.all => list,
+      IncidentStatusFilter.verified =>
+        list.where((item) => item.status == 'verified').toList(),
+      IncidentStatusFilter.inProcess => list
+          .where(
+            (item) =>
+                item.status == 'unverified' ||
+                item.status == 'resolution_submitted',
+          )
+          .toList(),
+      IncidentStatusFilter.resolved =>
+        list.where((item) => item.status == 'resolved').toList(),
+    };
+  }
+
   /// Muat ulang seluruh data Beranda.
   Future<void> refresh() async {
     final current = state.value;
@@ -131,9 +205,73 @@ class HomeNotifier extends AsyncNotifier<HomeData> {
     state = await AsyncValue.guard(
       () => _fetchInitialData(
         category: current?.selectedCategory ?? DisasterCategoryFilter.all,
+        status: current?.selectedStatus ?? IncidentStatusFilter.all,
         activeWatchArea: current?.activeWatchArea,
       ),
     );
+  }
+
+  /// Ubah filter status bencana dan ambil data relevan dari API (termasuk status=resolved).
+  Future<void> selectStatus(IncidentStatusFilter status) async {
+    final current = state.value;
+    if (current == null || current.selectedStatus == status) return;
+
+    state = AsyncData(
+      current.copyWith(
+        selectedStatus: status,
+        isFiltering: true,
+      ),
+    );
+
+    try {
+      final incidentService = ref.read(incidentServiceProvider);
+      final watchArea = current.activeWatchArea;
+      final category = current.selectedCategory;
+
+      if (watchArea != null) {
+        final nearby = await incidentService.getNearbyIncidents(
+          latitude: watchArea.latitude,
+          longitude: watchArea.longitude,
+          type: category.apiValue,
+          radiusMeters: watchArea.radiusMeters,
+        );
+        state = AsyncData(
+          current.copyWith(
+            incidents: _filterNearbyByStatus(nearby, status),
+            allIncidentsForSummary: category == DisasterCategoryFilter.all
+                ? _filterNearbyByStatus(nearby, status)
+                : current.allIncidentsForSummary,
+            selectedStatus: status,
+            currentPage: 1,
+            lastPage: 1,
+            isFiltering: false,
+            lastUpdated: DateTime.now(),
+          ),
+        );
+      } else {
+        final paginated = await _fetchIncidentsForFilter(
+          category: category,
+          status: status,
+          page: 1,
+        );
+        state = AsyncData(
+          current.copyWith(
+            incidents: paginated.data,
+            allIncidentsForSummary: category == DisasterCategoryFilter.all
+                ? paginated.data
+                : current.allIncidentsForSummary,
+            apiStatusCounts: paginated.statusCounts ?? current.apiStatusCounts,
+            selectedStatus: status,
+            currentPage: paginated.currentPage,
+            lastPage: paginated.lastPage,
+            isFiltering: false,
+            lastUpdated: DateTime.now(),
+          ),
+        );
+      }
+    } catch (_) {
+      state = AsyncData(current.copyWith(isFiltering: false));
+    }
   }
 
   /// Ubah filter kategori bencana dan ambil data relevan dari API.
@@ -161,7 +299,7 @@ class HomeNotifier extends AsyncNotifier<HomeData> {
         );
         state = AsyncData(
           current.copyWith(
-            incidents: nearby,
+            incidents: _filterNearbyByStatus(nearby, current.selectedStatus),
             selectedCategory: category,
             currentPage: 1,
             lastPage: 1,
@@ -170,8 +308,9 @@ class HomeNotifier extends AsyncNotifier<HomeData> {
           ),
         );
       } else {
-        final paginated = await incidentService.getIncidents(
-          type: category.apiValue,
+        final paginated = await _fetchIncidentsForFilter(
+          category: category,
+          status: current.selectedStatus,
           page: 1,
         );
         state = AsyncData(
@@ -180,6 +319,7 @@ class HomeNotifier extends AsyncNotifier<HomeData> {
             allIncidentsForSummary: category == DisasterCategoryFilter.all
                 ? paginated.data
                 : current.allIncidentsForSummary,
+            apiStatusCounts: paginated.statusCounts ?? current.apiStatusCounts,
             selectedCategory: category,
             currentPage: paginated.currentPage,
             lastPage: paginated.lastPage,
@@ -219,10 +359,11 @@ class HomeNotifier extends AsyncNotifier<HomeData> {
         );
         state = AsyncData(
           current.copyWith(
-            incidents: nearby,
+            incidents: _filterNearbyByStatus(nearby, current.selectedStatus),
             allIncidentsForSummary:
                 category == DisasterCategoryFilter.all ? nearby : current.allIncidentsForSummary,
             activeWatchArea: watchArea,
+            clearApiStatusCounts: true,
             currentPage: 1,
             lastPage: 1,
             isFiltering: false,
@@ -230,8 +371,9 @@ class HomeNotifier extends AsyncNotifier<HomeData> {
           ),
         );
       } else {
-        final paginated = await incidentService.getIncidents(
-          type: category.apiValue,
+        final paginated = await _fetchIncidentsForFilter(
+          category: category,
+          status: current.selectedStatus,
           page: 1,
         );
         state = AsyncData(
@@ -241,6 +383,7 @@ class HomeNotifier extends AsyncNotifier<HomeData> {
                 ? paginated.data
                 : current.allIncidentsForSummary,
             clearActiveWatchArea: true,
+            apiStatusCounts: paginated.statusCounts ?? current.apiStatusCounts,
             currentPage: paginated.currentPage,
             lastPage: paginated.lastPage,
             isFiltering: false,
@@ -268,9 +411,9 @@ class HomeNotifier extends AsyncNotifier<HomeData> {
     state = AsyncData(current.copyWith(isLoadingMore: true));
 
     try {
-      final incidentService = ref.read(incidentServiceProvider);
-      final paginated = await incidentService.getIncidents(
-        type: current.selectedCategory.apiValue,
+      final paginated = await _fetchIncidentsForFilter(
+        category: current.selectedCategory,
+        status: current.selectedStatus,
         page: page,
       );
 
@@ -281,6 +424,7 @@ class HomeNotifier extends AsyncNotifier<HomeData> {
               current.selectedCategory == DisasterCategoryFilter.all
                   ? paginated.data
                   : current.allIncidentsForSummary,
+          apiStatusCounts: paginated.statusCounts ?? current.apiStatusCounts,
           currentPage: paginated.currentPage,
           lastPage: paginated.lastPage,
           isLoadingMore: false,

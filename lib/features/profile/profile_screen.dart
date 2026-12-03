@@ -2,11 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/models/api_models.dart';
 import '../../core/routing/app_routes.dart';
 import '../../core/theme/theme.dart';
 import '../../core/widgets/emergency_112_dialog.dart';
 import '../auth/auth_notifier.dart';
 import '../home/home_notifier.dart';
+import '../home/widgets/watch_area_sheet.dart';
 import 'widgets/accessibility_section.dart';
 import 'widgets/help_section.dart';
 import 'widgets/logout_button.dart';
@@ -31,6 +33,25 @@ class ProfileScreen extends ConsumerWidget {
     context.go(AppRoutes.login);
   }
 
+  Future<void> _showWatchAreaSheet(
+    BuildContext context,
+    WidgetRef ref,
+    WatchAreaModel? activeWatchArea,
+  ) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.surfaceCard,
+      shape: const RoundedRectangleBorder(
+        borderRadius: AppRadius.bottomSheet,
+      ),
+      builder: (_) => WatchAreaSheet(
+        activeWatchAreaId: activeWatchArea?.id,
+        onAreaSelected: (area) =>
+            ref.read(homeNotifierProvider.notifier).selectWatchArea(area),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final authState = ref.watch(authNotifierProvider);
@@ -41,6 +62,9 @@ class ProfileScreen extends ConsumerWidget {
     // Fallback bila state auth belum terisi (mis. masuk langsung ke home).
     final homeUser = ref.watch(
       homeNotifierProvider.select((state) => state.value?.currentUser),
+    );
+    final activeWatchArea = ref.watch(
+      homeNotifierProvider.select((state) => state.value?.activeWatchArea),
     );
     final user = authUser ?? homeUser;
 
@@ -69,6 +93,9 @@ class ProfileScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: AppSpacing.spaceMd),
                     SecuritySection(
+                      activeWatchArea: activeWatchArea,
+                      onWatchAreaTap: () =>
+                          _showWatchAreaSheet(context, ref, activeWatchArea),
                       onComingSoon: (label) =>
                           _showComingSoon(context, label),
                     ),

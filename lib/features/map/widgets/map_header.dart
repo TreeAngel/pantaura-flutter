@@ -9,7 +9,7 @@ class MapHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return const SectionHeader(
       leadingIcon: Icons.map_rounded,
-      eyebrow: 'Pantaura • Tanggap Sipil',
+      eyebrow: 'Pantaura • Tanggap Warga',
       title: 'Map Insiden & Posko',
     );
   }

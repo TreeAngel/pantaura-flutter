@@ -87,6 +87,7 @@ class SafeZonePreviewSheet extends StatelessWidget {
                 ),
               ),
             ),
+            const SizedBox(height: AppSpacing.spaceSm),
           ],
         ),
       ),

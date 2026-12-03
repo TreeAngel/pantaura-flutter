@@ -1,24 +1,37 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/models/api_models.dart';
 import '../../../core/theme/theme.dart';
 import 'accessibility_section.dart';
 
-/// Menu pengaturan & keamanan — pajangan, tap memunculkan snackbar.
+/// Menu pengaturan & keamanan — Radius Pantau Siaga terhubung ke WatchAreaSheet.
 class SecuritySection extends StatelessWidget {
-  const SecuritySection({super.key, required this.onComingSoon});
+  const SecuritySection({
+    super.key,
+    required this.onComingSoon,
+    required this.onWatchAreaTap,
+    this.activeWatchArea,
+  });
 
   final ValueChanged<String> onComingSoon;
+  final VoidCallback onWatchAreaTap;
+  final WatchAreaModel? activeWatchArea;
 
   @override
   Widget build(BuildContext context) {
+    final area = activeWatchArea;
+    final watchAreaSubtitle = area != null
+        ? '${area.label} (Radius ${(area.radiusMeters / 1000).toStringAsFixed(1)} KM)'
+        : 'Semua Wilayah Pantauan';
+
     return ProfileCard(
       title: 'Pengaturan & Keamanan',
       children: [
         _MenuTile(
           icon: Icons.radar_rounded,
           title: 'Radius Pantau Siaga',
-          subtitle: 'Kel. Bidara Cina (Radius 3 KM)',
-          onTap: () => onComingSoon('Radius Pantau Siaga'),
+          subtitle: watchAreaSubtitle,
+          onTap: onWatchAreaTap,
         ),
         const SizedBox(height: AppSpacing.space2xs),
         _MenuTile(
@@ -27,13 +40,13 @@ class SecuritySection extends StatelessWidget {
           subtitle: 'Alarm kencang & getar aktif',
           onTap: () => onComingSoon('Peringatan Dini Bencana'),
         ),
-        const SizedBox(height: AppSpacing.space2xs),
-        _MenuTile(
-          icon: Icons.lock_outline_rounded,
-          title: 'Keamanan & Kata Sandi',
-          subtitle: 'Kelola akses akun',
-          onTap: () => onComingSoon('Keamanan & Kata Sandi'),
-        ),
+        // const SizedBox(height: AppSpacing.space2xs),
+        // _MenuTile(
+        //   icon: Icons.lock_outline_rounded,
+        //   title: 'Keamanan & Kata Sandi',
+        //   subtitle: 'Kelola akses akun',
+        //   onTap: () => onComingSoon('Keamanan & Kata Sandi'),
+        // ),
       ],
     );
   }

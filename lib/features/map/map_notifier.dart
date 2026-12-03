@@ -13,14 +13,41 @@ class MapNotifier extends AsyncNotifier<MapData> {
 
   @override
   Future<MapData> build() async {
-    final (incidents, safeZones) = await (
-      ref.read(incidentServiceProvider).getIncidentsMap(),
+    final service = ref.read(incidentServiceProvider);
+    final (activeIncidents, resolvedIncidents, statusCounts, safeZones) = await (
+      service.getIncidentsMap(),
+      service
+          .getIncidentsMap(status: 'resolved')
+          .catchError((_) => <IncidentSummaryModel>[]),
+      service
+          .getIncidents(page: 1)
+          .then<StatusCountsModel?>((page) => page.statusCounts)
+          .catchError((_) => null),
       ref
           .read(safeZoneServiceProvider)
           .getSafeZones()
           .catchError((_) => <SafeZoneModel>[]),
     ).wait;
-    return MapData(incidents: incidents, safeZones: safeZones);
+
+    final merged = _mergeIncidents(activeIncidents, resolvedIncidents);
+    return MapData(
+      incidents: merged,
+      safeZones: safeZones,
+      apiStatusCounts: statusCounts,
+    );
+  }
+
+  List<IncidentSummaryModel> _mergeIncidents(
+    List<IncidentSummaryModel> primary,
+    List<IncidentSummaryModel> secondary,
+  ) {
+    final byId = <String, IncidentSummaryModel>{
+      for (final item in primary) item.id: item,
+    };
+    for (final item in secondary) {
+      byId.putIfAbsent(item.id, () => item);
+    }
+    return byId.values.toList();
   }
 
   /// Pin ditap → simpan id → ambil detail terbaru → bottom sheet reload.
@@ -89,7 +116,7 @@ class MapNotifier extends AsyncNotifier<MapData> {
     return null;
   }
 
-  void setStatusFilter(String? status) {
+  Future<void> setStatusFilter(String? status) async {
     final current = state.value;
     if (current == null) return;
     state = AsyncData(
@@ -98,6 +125,22 @@ class MapNotifier extends AsyncNotifier<MapData> {
         clearStatusFilter: status == null,
       ),
     );
+    if (status == 'resolved') {
+      try {
+        final resolved = await ref
+            .read(incidentServiceProvider)
+            .getIncidentsMap(status: 'resolved');
+        final latest = state.value;
+        if (latest == null) return;
+        state = AsyncData(
+          latest.copyWith(
+            incidents: _mergeIncidents(latest.incidents, resolved),
+          ),
+        );
+      } catch (_) {
+        // Pertahankan data resolved yang sudah ada di cache.
+      }
+    }
   }
 
   void setSearch(String query) {

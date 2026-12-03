@@ -57,7 +57,7 @@ class HomeTopBar extends StatelessWidget implements PreferredSizeWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Pantaura • Tanggap Sipil',
+                              'Pantaura • Tanggap Warga',
                               style: AppTypography.caption.copyWith(
                                 fontWeight: FontWeight.w500,
                               ),

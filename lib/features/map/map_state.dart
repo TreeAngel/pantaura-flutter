@@ -12,6 +12,7 @@ class MapData {
   const MapData({
     this.incidents = const [],
     this.safeZones = const [],
+    this.apiStatusCounts,
     this.selectedIncidentId,
     this.selectedDetail,
     this.selectedSafeZone,
@@ -25,6 +26,7 @@ class MapData {
 
   /// Posko/titik aman — tidak ikut filter status insiden.
   final List<SafeZoneModel> safeZones;
+  final StatusCountsModel? apiStatusCounts;
   final String? selectedIncidentId;
   final IncidentDetailModel? selectedDetail;
   final SafeZoneModel? selectedSafeZone;
@@ -56,20 +58,32 @@ class MapData {
   }
 
   /// Jumlah untuk chip filter: semua / terverifikasi / menunggu / pulih.
-  Map<String, int> get statusCounts => {
-        'all': incidents.length,
-        'verified': incidents
-            .where((incident) => incident.status == 'verified')
-            .length,
-        'pending': incidents
-            .where((incident) =>
-                incident.status == 'unverified' ||
-                incident.status == 'resolution_submitted')
-            .length,
-        'resolved': incidents
-            .where((incident) => incident.status == 'resolved')
-            .length,
+  Map<String, int> get statusCounts {
+    final counts = apiStatusCounts;
+    if (counts != null) {
+      return {
+        'all': counts.all,
+        'verified': counts.verified,
+        'pending': counts.inProcess,
+        'resolved': counts.resolved,
       };
+    }
+
+    return {
+      'all': incidents.length,
+      'verified': incidents
+          .where((incident) => incident.status == 'verified')
+          .length,
+      'pending': incidents
+          .where((incident) =>
+              incident.status == 'unverified' ||
+              incident.status == 'resolution_submitted')
+          .length,
+      'resolved': incidents
+          .where((incident) => incident.status == 'resolved')
+          .length,
+    };
+  }
 
   static bool _matchesStatus(String status, String? filter) => switch (filter) {
         null => true,
@@ -83,6 +97,7 @@ class MapData {
   MapData copyWith({
     List<IncidentSummaryModel>? incidents,
     List<SafeZoneModel>? safeZones,
+    StatusCountsModel? apiStatusCounts,
     String? selectedIncidentId,
     bool clearSelection = false,
     IncidentDetailModel? selectedDetail,
@@ -99,6 +114,7 @@ class MapData {
     return MapData(
       incidents: incidents ?? this.incidents,
       safeZones: safeZones ?? this.safeZones,
+      apiStatusCounts: apiStatusCounts ?? this.apiStatusCounts,
       selectedIncidentId:
           clearSelection ? null : (selectedIncidentId ?? this.selectedIncidentId),
       selectedDetail: clearSelectedDetail

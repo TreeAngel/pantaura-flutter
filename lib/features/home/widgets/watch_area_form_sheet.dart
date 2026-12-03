@@ -259,6 +259,7 @@ class _WatchAreaFormSheetState extends ConsumerState<WatchAreaFormSheet> {
                   isLoading: _isSaving,
                   onPressed: _isSaving ? null : _submit,
                 ),
+                const SizedBox(height: AppSpacing.spaceSm),
               ],
             ),
           ),

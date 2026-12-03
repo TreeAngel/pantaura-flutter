@@ -66,7 +66,8 @@ class WatchAreaSheet extends ConsumerWidget {
                 children: [
                   WatchAreaOptionTile(
                     title: 'Semua Wilayah Pantauan',
-                    subtitle: 'Menampilkan seluruh laporan insiden publik terkini',
+                    subtitle:
+                        'Menampilkan seluruh laporan insiden publik terkini',
                     isSelected: activeWatchAreaId == null,
                     onTap: () {
                       Navigator.of(context).pop();
@@ -119,6 +120,7 @@ class WatchAreaSheet extends ConsumerWidget {
                 ],
               ),
             ),
+            const SizedBox(height: AppSpacing.spaceSm),
           ],
         ),
       ),
@@ -153,10 +155,7 @@ Future<void> _confirmDelete(
         ),
         TextButton(
           onPressed: () => Navigator.of(dialogContext).pop(true),
-          child: const Text(
-            'Hapus',
-            style: TextStyle(color: AppColors.error),
-          ),
+          child: const Text('Hapus', style: TextStyle(color: AppColors.error)),
         ),
       ],
     ),
@@ -164,18 +163,14 @@ Future<void> _confirmDelete(
 
   if (confirmed != true || !context.mounted) return;
   try {
-    await ref
-        .read(watchAreaNotifierProvider.notifier)
-        .deleteWatchArea(area.id);
+    await ref.read(watchAreaNotifierProvider.notifier).deleteWatchArea(area.id);
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Area pantauan dihapus.')),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('Area pantauan dihapus.')));
   } on ApiException catch (error) {
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(error.message)),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(error.message)));
   } catch (_) {
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(

@@ -90,6 +90,9 @@ class IncidentSummaryModel {
   final String statusLabel;
   final int reportsCount;
   final int confirmationsCount;
+  final bool isConfirmed;
+  final List<String> urgentNeeds;
+  final List<String> urgentNeedsLabels;
   final DateTime? verifiedAt;
   final DateTime? resolvedAt;
   final DateTime? createdAt;
@@ -107,6 +110,9 @@ class IncidentSummaryModel {
     required this.statusLabel,
     this.reportsCount = 0,
     this.confirmationsCount = 0,
+    this.isConfirmed = false,
+    this.urgentNeeds = const [],
+    this.urgentNeedsLabels = const [],
     this.verifiedAt,
     this.resolvedAt,
     this.createdAt,
@@ -124,8 +130,17 @@ class IncidentSummaryModel {
       address: json['address'] as String?,
       status: json['status'] as String? ?? 'unverified',
       statusLabel: json['status_label'] as String? ?? '',
-      reportsCount: json['reports_count'] as int? ?? 0,
-      confirmationsCount: json['confirmations_count'] as int? ?? 0,
+      reportsCount: (json['reports_count'] as num?)?.toInt() ?? 0,
+      confirmationsCount: (json['confirmations_count'] as num?)?.toInt() ?? 0,
+      isConfirmed: json['is_confirmed'] as bool? ?? false,
+      urgentNeeds: (json['urgent_needs'] as List<dynamic>?)
+              ?.map((e) => e.toString())
+              .toList() ??
+          const [],
+      urgentNeedsLabels: (json['urgent_needs_labels'] as List<dynamic>?)
+              ?.map((e) => e.toString())
+              .toList() ??
+          const [],
       verifiedAt: json['verified_at'] != null ? DateTime.tryParse(json['verified_at'].toString()) : null,
       resolvedAt: json['resolved_at'] != null ? DateTime.tryParse(json['resolved_at'].toString()) : null,
       createdAt: json['created_at'] != null ? DateTime.tryParse(json['created_at'].toString()) : null,
@@ -408,17 +423,48 @@ class AlertModel {
   }
 }
 
+class StatusCountsModel {
+  final int all;
+  final int unverified;
+  final int verified;
+  final int resolutionSubmitted;
+  final int resolved;
+
+  const StatusCountsModel({
+    this.all = 0,
+    this.unverified = 0,
+    this.verified = 0,
+    this.resolutionSubmitted = 0,
+    this.resolved = 0,
+  });
+
+  int get inProcess => unverified + resolutionSubmitted;
+
+  factory StatusCountsModel.fromJson(Map<String, dynamic> json) {
+    return StatusCountsModel(
+      all: (json['all'] as num?)?.toInt() ?? 0,
+      unverified: (json['unverified'] as num?)?.toInt() ?? 0,
+      verified: (json['verified'] as num?)?.toInt() ?? 0,
+      resolutionSubmitted:
+          (json['resolution_submitted'] as num?)?.toInt() ?? 0,
+      resolved: (json['resolved'] as num?)?.toInt() ?? 0,
+    );
+  }
+}
+
 class PaginatedList<T> {
   final List<T> data;
   final int currentPage;
   final int lastPage;
   final int total;
+  final StatusCountsModel? statusCounts;
 
   const PaginatedList({
     required this.data,
     required this.currentPage,
     required this.lastPage,
     required this.total,
+    this.statusCounts,
   });
 
   factory PaginatedList.fromJson(
@@ -430,12 +476,16 @@ class PaginatedList<T> {
             .toList() ??
         [];
     final meta = json['meta'] as Map<String, dynamic>? ?? {};
+    final rawCounts = json['status_counts'];
 
     return PaginatedList<T>(
       data: list,
-      currentPage: meta['current_page'] as int? ?? 1,
-      lastPage: meta['last_page'] as int? ?? 1,
-      total: meta['total'] as int? ?? list.length,
+      currentPage: (meta['current_page'] as num?)?.toInt() ?? 1,
+      lastPage: (meta['last_page'] as num?)?.toInt() ?? 1,
+      total: (meta['total'] as num?)?.toInt() ?? list.length,
+      statusCounts: rawCounts is Map<String, dynamic>
+          ? StatusCountsModel.fromJson(rawCounts)
+          : null,
     );
   }
 }
