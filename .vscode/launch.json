@@ -5,18 +5,18 @@
     "version": "0.2.0",
     "configurations": [
         {
-            "name": "siaga_kita_flutter",
+            "name": "pantaura_flutter",
             "request": "launch",
             "type": "dart"
         },
         {
-            "name": "siaga_kita_flutter (profile mode)",
+            "name": "pantaura_flutter (profile mode)",
             "request": "launch",
             "type": "dart",
             "flutterMode": "profile"
         },
         {
-            "name": "siaga_kita_flutter (release mode)",
+            "name": "pantaura_flutter (release mode)",
             "request": "launch",
             "type": "dart",
             "flutterMode": "release"

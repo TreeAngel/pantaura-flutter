@@ -10,11 +10,13 @@ class SecuritySection extends StatelessWidget {
     super.key,
     required this.onComingSoon,
     required this.onWatchAreaTap,
+    required this.onEarlyWarningTap,
     this.activeWatchArea,
   });
 
   final ValueChanged<String> onComingSoon;
   final VoidCallback onWatchAreaTap;
+  final VoidCallback onEarlyWarningTap;
   final WatchAreaModel? activeWatchArea;
 
   @override
@@ -38,7 +40,7 @@ class SecuritySection extends StatelessWidget {
           icon: Icons.notifications_active_rounded,
           title: 'Peringatan Dini Bencana',
           subtitle: 'Alarm kencang & getar aktif',
-          onTap: () => onComingSoon('Peringatan Dini Bencana'),
+          onTap: onEarlyWarningTap,
         ),
         // const SizedBox(height: AppSpacing.space2xs),
         // _MenuTile(

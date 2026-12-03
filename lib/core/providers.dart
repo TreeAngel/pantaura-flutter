@@ -3,6 +3,7 @@ import 'network/api_client.dart';
 import 'services/auth_service.dart';
 import 'services/geocoding_service.dart';
 import 'services/incident_service.dart';
+import 'services/notification_service.dart';
 import 'services/permission_service.dart';
 import 'services/report_service.dart';
 import 'services/safe_zone_service.dart';
@@ -42,6 +43,10 @@ final watchAreaServiceProvider = Provider<WatchAreaService>((ref) {
 
 final permissionServiceProvider = Provider<PermissionService>((ref) {
   return PermissionService();
+});
+
+final notificationServiceProvider = Provider<NotificationService>((ref) {
+  return NotificationService();
 });
 
 final geocodingServiceProvider = Provider<GeocodingService>((ref) {

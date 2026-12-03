@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/models/api_models.dart';
+import '../../core/providers.dart';
 import '../../core/routing/app_routes.dart';
 import '../../core/theme/theme.dart';
 import '../../core/widgets/emergency_112_dialog.dart';
@@ -10,6 +11,7 @@ import '../auth/auth_notifier.dart';
 import '../home/home_notifier.dart';
 import '../home/widgets/watch_area_sheet.dart';
 import 'widgets/accessibility_section.dart';
+import 'widgets/early_warning_sheet.dart';
 import 'widgets/help_section.dart';
 import 'widgets/logout_button.dart';
 import 'widgets/logout_confirmation_sheet.dart';
@@ -40,6 +42,7 @@ class ProfileScreen extends ConsumerWidget {
   ) async {
     await showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
       backgroundColor: AppColors.surfaceCard,
       shape: const RoundedRectangleBorder(
         borderRadius: AppRadius.bottomSheet,
@@ -48,6 +51,41 @@ class ProfileScreen extends ConsumerWidget {
         activeWatchAreaId: activeWatchArea?.id,
         onAreaSelected: (area) =>
             ref.read(homeNotifierProvider.notifier).selectWatchArea(area),
+      ),
+    );
+  }
+
+  Future<void> _openEarlyWarningSheet(
+    BuildContext context,
+    WidgetRef ref,
+  ) async {
+    final granted = await ref
+        .read(permissionServiceProvider)
+        .requestNotificationPermission(context: context);
+    if (!context.mounted) return;
+
+    if (!granted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Izin notifikasi diperlukan untuk simulasi peringatan dini.',
+          ),
+        ),
+      );
+      return;
+    }
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surfaceCard,
+      shape: const RoundedRectangleBorder(
+        borderRadius: AppRadius.bottomSheet,
+      ),
+      builder: (_) => EarlyWarningSimulationSheet(
+        onTrigger: (category) => ref
+            .read(notificationServiceProvider)
+            .showDisasterEarlyWarning(category),
       ),
     );
   }
@@ -96,6 +134,8 @@ class ProfileScreen extends ConsumerWidget {
                       activeWatchArea: activeWatchArea,
                       onWatchAreaTap: () =>
                           _showWatchAreaSheet(context, ref, activeWatchArea),
+                      onEarlyWarningTap: () =>
+                          _openEarlyWarningSheet(context, ref),
                       onComingSoon: (label) =>
                           _showComingSoon(context, label),
                     ),

@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_image_compress_lite/flutter_image_compress_lite.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -112,6 +113,32 @@ class PermissionService {
       galleryGranted: status.isGranted || status.isLimited,
     );
     return status;
+  }
+
+  /// Meminta izin notifikasi menggunakan `AndroidFlutterLocalNotificationsPlugin.requestNotificationsPermission()`
+  /// sesuai dokumentasi resmi plugin (menangani Android 13+ & kompatibel dengan flow DND policy).
+  Future<bool> requestNotificationPermission({BuildContext? context}) async {
+    final androidPlugin = FlutterLocalNotificationsPlugin()
+        .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin>();
+
+    if (androidPlugin != null) {
+      final granted = await androidPlugin.requestNotificationsPermission();
+      if (granted == true) return true;
+
+      if (context != null &&
+          context.mounted &&
+          await Permission.notification.isPermanentlyDenied) {
+        await showPermanentlyDeniedDialog(
+          context,
+          permissionLabel: 'Notifikasi',
+        );
+      }
+      return granted ?? false;
+    }
+
+    final status = await Permission.notification.request();
+    return status.isGranted;
   }
 
   /// Mengambil satu gambar dari kamera/galeri setelah izin diperiksa.
