@@ -99,7 +99,7 @@ class NotificationService {
     if (_initialized) return;
 
     const androidSettings =
-        AndroidInitializationSettings('@mipmap/ic_launcher');
+        AndroidInitializationSettings('ic_stat_pantaura');
     const settings = InitializationSettings(android: androidSettings);
     await _plugin.initialize(settings: settings);
     _initialized = true;
@@ -144,7 +144,8 @@ class NotificationService {
     _channelCreated = true;
   }
 
-  /// Merender ikon kategori bencana menjadi bitmap PNG agar tampil sebagai largeIcon.
+  /// Merender ikon kategori bencana menggunakan vector Canvas murni (bebas
+  /// ketergantungan font ikon / tree-shake-icons pada release build).
   Future<ByteArrayAndroidBitmap?> _getCategoryBitmap(
     EarlyWarningCategory category,
   ) async {
@@ -163,29 +164,13 @@ class NotificationService {
         bgPaint,
       );
 
-      final textPainter = TextPainter(textDirection: TextDirection.ltr)
-        ..text = TextSpan(
-          text: String.fromCharCode(category.icon.codePoint),
-          style: TextStyle(
-            fontSize: 52,
-            fontFamily: category.icon.fontFamily,
-            package: category.icon.fontPackage,
-            color: AppColors.onPrimary,
-          ),
-        )
-        ..layout();
-
-      textPainter.paint(
-        canvas,
-        Offset(
-          (size - textPainter.width) / 2,
-          (size - textPainter.height) / 2,
-        ),
-      );
+      _drawCategoryVector(canvas, category, size);
 
       final picture = recorder.endRecording();
       final image = await picture.toImage(size.toInt(), size.toInt());
+      picture.dispose();
       final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+      image.dispose();
       if (byteData == null) return null;
 
       final bitmap = ByteArrayAndroidBitmap(byteData.buffer.asUint8List());
@@ -193,6 +178,71 @@ class NotificationService {
       return bitmap;
     } catch (_) {
       return null;
+    }
+  }
+
+  void _drawCategoryVector(
+    Canvas canvas,
+    EarlyWarningCategory category,
+    double size,
+  ) {
+    final fillPaint = Paint()
+      ..color = AppColors.onPrimary
+      ..style = PaintingStyle.fill
+      ..isAntiAlias = true;
+    final strokePaint = Paint()
+      ..color = AppColors.onPrimary
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 5.5
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..isAntiAlias = true;
+
+    switch (category) {
+      case EarlyWarningCategory.flood:
+        final drop = Path()
+          ..moveTo(size * 0.5, size * 0.2)
+          ..quadraticBezierTo(size * 0.72, size * 0.48, size * 0.72, size * 0.6)
+          ..arcToPoint(
+            Offset(size * 0.28, size * 0.6),
+            radius: Radius.circular(size * 0.22),
+          )
+          ..quadraticBezierTo(size * 0.28, size * 0.48, size * 0.5, size * 0.2)
+          ..close();
+        canvas.drawPath(drop, fillPaint);
+      case EarlyWarningCategory.earthquake:
+        final pulse = Path()
+          ..moveTo(size * 0.16, size * 0.52)
+          ..lineTo(size * 0.32, size * 0.52)
+          ..lineTo(size * 0.42, size * 0.28)
+          ..lineTo(size * 0.54, size * 0.74)
+          ..lineTo(size * 0.66, size * 0.42)
+          ..lineTo(size * 0.74, size * 0.52)
+          ..lineTo(size * 0.84, size * 0.52);
+        canvas.drawPath(pulse, strokePaint);
+      case EarlyWarningCategory.landslide:
+        final slope = Path()
+          ..moveTo(size * 0.2, size * 0.74)
+          ..lineTo(size * 0.2, size * 0.32)
+          ..lineTo(size * 0.48, size * 0.32)
+          ..lineTo(size * 0.8, size * 0.74)
+          ..close();
+        canvas.drawPath(slope, fillPaint);
+        canvas.drawCircle(Offset(size * 0.66, size * 0.36), 6, fillPaint);
+        canvas.drawCircle(Offset(size * 0.76, size * 0.48), 5, fillPaint);
+      case EarlyWarningCategory.fire:
+        final flame = Path()
+          ..moveTo(size * 0.52, size * 0.18)
+          ..quadraticBezierTo(size * 0.76, size * 0.42, size * 0.72, size * 0.62)
+          ..arcToPoint(
+            Offset(size * 0.28, size * 0.62),
+            radius: Radius.circular(size * 0.22),
+          )
+          ..quadraticBezierTo(size * 0.26, size * 0.44, size * 0.44, size * 0.34)
+          ..quadraticBezierTo(size * 0.42, size * 0.48, size * 0.52, size * 0.46)
+          ..quadraticBezierTo(size * 0.58, size * 0.34, size * 0.52, size * 0.18)
+          ..close();
+        canvas.drawPath(flame, fillPaint);
     }
   }
 
@@ -216,10 +266,7 @@ class NotificationService {
       category: AndroidNotificationCategory.alarm,
       color: category.color,
       largeIcon: largeIcon,
-      styleInformation: BigTextStyleInformation(
-        category.notificationBody,
-        contentTitle: category.notificationTitle,
-      ),
+      styleInformation: BigTextStyleInformation(category.notificationBody),
     );
 
     await _plugin.show(
