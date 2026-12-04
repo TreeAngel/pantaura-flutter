@@ -81,10 +81,21 @@ class ProfileScreen extends ConsumerWidget {
       shape: const RoundedRectangleBorder(
         borderRadius: AppRadius.bottomSheet,
       ),
-      builder: (_) => EarlyWarningSimulationSheet(
-        onTrigger: (category) => ref
-            .read(notificationServiceProvider)
-            .showDisasterEarlyWarning(category),
+      builder: (sheetContext) => EarlyWarningSimulationSheet(
+        onTrigger: (category) async {
+          try {
+            await ref
+                .read(notificationServiceProvider)
+                .showDisasterEarlyWarning(category);
+          } catch (error) {
+            if (!context.mounted) return;
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text('Gagal memicu simulasi notifikasi: $error'),
+              ),
+            );
+          }
+        },
       ),
     );
   }

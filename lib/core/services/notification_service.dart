@@ -115,10 +115,14 @@ class NotificationService {
 
     if (androidPlugin != null) {
       if (requestDndAccess) {
-        final hasDndAccess =
-            await androidPlugin.hasNotificationPolicyAccess() ?? false;
-        if (!hasDndAccess) {
-          await androidPlugin.requestNotificationPolicyAccess();
+        try {
+          final hasDndAccess =
+              await androidPlugin.hasNotificationPolicyAccess() ?? false;
+          if (!hasDndAccess) {
+            await androidPlugin.requestNotificationPolicyAccess();
+          }
+        } catch (_) {
+          // Jangan blokir pembuatan channel bila intent DND tidak tersedia di perangkat.
         }
       }
 
